@@ -1,0 +1,36 @@
+
+=== Reading Remote Udas ===
+
+==== Remote Setup ====
+In order to read data on a remote machine, you will need to have a version of VisIt installed on that machine.  You will also need to make sure that the VisIt executable is in your path.  You may need to edit your shell's .rc file so that the path to VisIt is included in your shell's PATH variable.  '''Make sure that you have also installed the uda reader plugin on the remote site.'''
+
+==== Host Profile ====
+Next you will want to set up a ''Host Profile'' for your remote machine.  Select ''Host Profiles...'' from the ''Options'' menu then set up a new profile.   You should see the following window:
+
+[[Image(HostProfile.png)]]
+
+Fill in the remote machine information and select the ''Advanced options'' button.  When you see the following window, select ''Networking'' then select the ''Tunnel through ssh'' option.
+
+[[Image(HostProfileAdv.png)]]
+
+
+'''You must have ports 5600 - 5609 open.'''  
+
+You can test this by running on your local desktop:
+
+Linux:  traceroute -p 560[0-9] <remote machine>
+
+
+If the ''Tunnel through ssh'' option doesn't work then try:
+
+[[Image(HostProfileAdv2.png)]]
+
+Now you should be able to go to the VisIt main window and select ''File Selection...'' from VisIt's ''File'' menu.   After selecting your host from the host entry list, you will be prompted for a password on the remote machine (unless you have set up passwordless ssh access)
+
+[[Image(RemoteFileSelection.png)]]
+
+Once the ssh login has completed, you should see a directory listing.  You can then change directories to your uda and load the data.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

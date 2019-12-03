@@ -1,0 +1,190 @@
+
+== Regression Testing ==
+
+Uintah is thoroughly tested in a couple of different ways.
+
+*The RT is currently running on Blaze (using the 'csafe-tester' account).  Gold standard files can be found in /usr/local/home/csafe-tester/Linux/TestData
+
+*Nightly regression testing
+
+*Local regression testing for the developers
+
+*Continuous integration testing using a buildbot
+
+==== Buildbot ====
+
+A [http://www.buildbot.net buildbot] is running on at http://buildbot.uintah.utah.edu:8010 that is updated whenever a svn commit is performed.  Upon a commit a debug compilation (quick-linux) is performed to ensure that SCIRun/Uintah builds successfully.  Ten minutes later, an optimized build (full-linux) is made and then a series of regression tests are conducted on the various components.  The last build bot is a debug compile and test as well as an optimized compile and test run every night starting at 3AM (nightly-linux).  Not all tests are performed like the standard nightly tests, but ultimately it will duplicate the regression tester running on blaze.
+
+Take a look at the following website for an overview of 
+
+[http://buildbot.uintah.utah.edu:8010 Buildbot]-- Uintah Continuous Integration Buildbot
+
+
+and then click on one of the links at the top of the page for either: 
+quick-linux, full-linux, or nightly-linux.  This will then take you to a web 
+page where at the bottom of the page you should enter your name and the 
+reason for the build.  The other two boxes -- branch and revision don't need 
+to be filled in.  Then click on the Force Build button.  
+
+In addition, I have also turned on the mail notification which should send an 
+email out to the homebrew list.  If a build fails, then email will also be 
+sent to the user who last committed the changes.
+
+I have 3 builders set up:  quick-linux, full-linux, and nightly-linux.  The 
+quick-linux just does a basic debug configure and compile, no RT tests are 
+run.  This just ensures that the code committed will compile.  This debug 
+compile usually takes about 3 minutes.  Email will be sent to the homebrew 
+list.  Then 10 minutes after the svn commit, an optimized build and RT test 
+sequence will run.  Right now, I don't have the following tests turned on 
+Arches, MPMArches, or MPMF.  Again, email will be sent out to homebrew for 
+any results.  The optimized build/test takes about 10 minutes to complete.  
+Finally, I have a nightly test running which adds the full-linux tests plus 
+does a debug build and test.
+
+I don't have restarting turned on nor do I have a memory check turned on, and 
+will at some point add these.  
+
+You can take a look at the web page: http://buildbot.uintah.utah.edu:8010/ for 
+more information about the buildbot.  I found that 
+http://buildbot.uintah.utah.edu:8010/waterfall is the most informative, since 
+it gives you a running time log of what tests are being run and how long each 
+takes.
+==== Nightly Regression Testing ====
+The nightly regression tests are perform in:
+<pre>
+/home/csafe-tester/Linux/SCIRun.<date>/opt or dbg
+</pre>
+directories.  These directories contain the scripts to run the nightly regression
+tests and the results of thoses tests.  Individual component tests can be run with the 
+<pre>
+do<component>tests 
+</pre>
+scripts and results are stored in 
+<pre>
+<component>-results  
+</pre>
+
+To replace a gold standard the developer can either use the script 
+<pre>
+> /home/csafe-tester/Linux/SCIRun.<date>/<opt or dbg>/replace_all_GS
+</pre>
+or the script located inside of the individual test directory, i.e.,
+<pre>
+Wasatch-results/convection-test2/replace_gold_standard
+</pre>
+
+
+To manually run the regression tester with modified code first apply the changes to the 
+src tree located at:
+<pre>
+/home/csafe-tester/Linux/SCIRun.<date>/
+</pre>
+
+and recompile the code.  Move the night component test results out of the way and rerun the tests,
+<pre>
+mv Wasatch-results Wasatch-results.org
+
+doWasatchtests
+</pre>
+
+
+==== Local Regression Testing ====
+Local regression testing is performed in two stages after Uintah has been compiled.  First, the user generates gold standards for each of the components of interest using the command:
+<pre>
+> cd Uintah/opt or dbg/
+> make gold_standards
+       OR
+> cd Uintah/opt or dbg/Standalone
+> ./localRT
+</pre>
+A dialog box will allow the user to select the component to test.  The component test results are placed in: 
+<pre>
+opt or dbg/TestData/<component>
+</pre>
+To define a new regression test for an existing component or modify the specific comparison tests edit the file 
+<pre>
+> src/R_Tester/<component>.py
+</pre>
+and add the test to the LOCALTESTS section.  For example,
+<pre>
+# Tests that are run during local regression testing
+LOCALTESTS = [   ("advect",           "advect.ups",           1, "ALL", ["exactComparison"]),    \
+                 ("riemann_sm",       "riemann_sm.ups",       1, "All", ["exactComparison"])
+              ]
+</pre>
+
+To perform local regression testing after code modifications execute:
+<pre>
+>cd Uintah/opt or dbg
+>make runLocalRT
+      OR
+>cd Uintah/opt or dbg/StandAlone
+>./localRT
+</pre>
+Udas will be computed with the current executable and inputs directory and they will be compared against the gold standards previously generated.  Below is example output from the tests defined above:
+<pre>
+Performing ICE-local tests.
+====================================
+
+<u>_</u><u>_</u><u>_</u>___
+User Flags:
+0 exactComparison
+Running test  ---advect---  at 04:34:39
+Command Line: /usr/bin/time -p sus -svnStat -svnDiff advect.ups
+        Successfully ran to completion
+        Comparing udas
+        *** Warning, test advect failed uda comparison with error code 1280
+        See /usr/local/home/Builds/Fresh/100110SCIRun/opt_Linux/local_RT/ICE-results/advect/compare_sus_runs.log.txt for more comparison information.
+        To replace the goldStandards run:
+         /usr/local/home/Builds/Fresh/100110SCIRun/opt_Linux/local_RT/ICE-results/advect/replace_gold_standard
+*****Warning, no malloc_stats file created.  No memory leak test performed.
+Running restart test  ---advect---  at 04:34:41
+Command Line: /usr/bin/time -p sus -svnStat -svnDiff -restart ../*.uda.000 -t 0 -copy
+        Successfully ran to completion
+        Comparing udas
+        *** Warning, test advect failed uda comparison with error code 1280
+        See /usr/local/home/Builds/Fresh/100110SCIRun/opt_Linux/local_RT/ICE-results/advect/restart/compare_sus_runs.log.txt for more comparison information.
+*****Warning, no malloc_stats file created.  No memory leak test performed.
+Test Timer: 0:0:3
+Failcode 1 user harman
+<u>_</u><u>_</u><u>_</u>___
+User Flags:
+0 exactComparison
+Running test  ---riemann_sm---  at 04:34:42
+Command Line: /usr/bin/time -p sus -svnStat -svnDiff riemann_sm.ups
+        Successfully ran to completion
+        Comparing udas
+        Comparison tests passed.
+*****Warning, no malloc_stats file created.  No memory leak test performed.
+Running restart test  ---riemann_sm---  at 04:35:13
+Command Line: /usr/bin/time -p sus -svnStat -svnDiff -restart ../*.uda.000 -t 0 -copy
+        Successfully ran to completion
+        Comparing udas
+        Comparison tests passed.
+*****Warning, no malloc_stats file created.  No memory leak test performed.
+Test Timer: 0:0:32
+Failcode 1 user harman
+
+Some tests failed
+Component Timer 0:0:35
+</pre>
+
+Notice that the first test failed and the second test passed.  The user can update the local gold standard of the failing test by running:
+<pre>
+opt or dbg/local_RT/replace_all_GS
+</pre>
+
+Environmental variables that override the default behavior when running the local tests or generating the gold standards:
+<pre>
+TEST_COMPONENTS  <ARCHES.  ICE  IMPM  Models  MPMARCHES MPMICE  MPM  UCF  Wasatch>
+      (The 'select components' dialog box will not be displayed and the components listed will be tested)
+
+
+WHICH_TESTS      <local/nightly>
+      (The user can select to run the tests in the NIGHLYTESTS section of the component.py file)
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,24 @@
+
+=== Configuring on Zeus ===
+<pre>
+../src/configure \
+        --enable-package=Uintah \
+        --enable-64bit \
+        --enable-optimize="-O2 -fPIC" \
+        --with-mpi=/usr/gapps/uintah/Thirdparty-install/zeus/mpi \
+        --with-thirdparty=/usr/gapps/uintah/Thirdparty-install/zeus/SCIRun3P/1.25.4/Linux/gcc-3.4.4-64bit \
+        --with-petsc=/usr/gapps/uintah/Thirdparty-install/zeus/Uintah3P/petsc-2.2.1 \
+        --with-hypre=/usr/gapps/uintah/Thirdparty-install/zeus/Uintah3P/hypre-2.0.0-install
+</pre>
+
+=== Compiler Information ===
+Run these lines on zeus for more information on the compilers available:
+<pre>
+> use -l compilers
+> more /usr/local/docs/zeus.basics
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,25 @@
+
+== Mailing Lists ==
+
+There are two primary mailing lists for Uintah discussion.  
+
+The '''uintah-users''' list is for any general question about using Uintah.  We would like to encourage everyone to offer assistance to those that ask questions.
+
+The '''uintah-developer''' list is for those who are actively developing Uintah at either the framework level or at the component level. 
+
+To sign up please visit:
+
+[https://gforge.sci.utah.edu/mailman/listinfo/uintah-users uintah-users]
+
+
+[https://gforge.sci.utah.edu/mailman/listinfo/uintah-developer uintah-developer]
+
+[https://gforge.sci.utah.edu/mailman/listinfo/uintah-commits uintah-commits]
+
+[https://gforge.sci.utah.edu/gf/project/uintah/mailman/ Archives] for the list are available.
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,15 @@
+
+==== Reading Uintah Data Archives ====
+
+Select ''Open File...'' from the ''File'' menu. Browse into the uda data set you want to load and select the index.xml file. Set the ''Open file as type'' to ''Uintah''. Click on the ''Set default open options ...'' button to set optional properties. Currently only whether to ''Load extra cells''. 
+
+After the file is opened a list of timesteps should appear as in the following image:
+
+[[Image(File_open.png)]]
+
+Once you have read in the uda data set (by selecting index.xml) and the timesteps appear on the gui, you can start plotting variables. Check the topic ''Examples'' in the ''Visualizing Data'' section next, which outlines a step by step procedure for visualizing some important C-SAFE data.
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,1704 @@
+
+== Uintah FAQ ==
+
+[[PageOutline(2-6,,inline)]] 
+
+=== Arches === #arches
+
+
+=== Cluster === #cluster
+
+==== How can I get and use a set of interactive nodes on the cluster? ====
+
+For those of you who like interactive nodes (like me), and like to have multiple nodes in your interactive nodes (like me) to test out everything, I wrote a script called llogin that lives in the /usr/sci/projects/Uintah/scripts directory. 
+<pre>
+ Usage: 
+ llogin 
+ where both nodes and time are optional. 
+ llogin 
+ will give you one node for 6 hours, 
+ llogin 8 
+ will give you 8 nodes for 6 hours, and 
+ llogin 12 24:00:00 
+ will give you 12 nodes for 24 hours. 
+</pre> 
+To use it just add /usr/sci/projects/Uintah/scripts to your path
+
+
+==== Why isn't sus running correctly? Looks like an MPI problem? Sometimes I see errors like this: MPI process rank 0 (n0, p10588) caught a SIGSEGV in MPI_Type_extent. ====
+
+sus does not know implicitly how to recognize all mpi implementations, so in these cases we need to tell it to. 
+
+<pre> 
+ mpirun -np X sus -mpi input.ups 
+ ^^^^ 
+</pre>
+
+Use the "-mpi". If you don't, MPI_Init is never called (which you probably will see as a warning when your run finishes.) You also will not get most of your TAU output. 
+ 
+The reason you must be explicit about mpi is that we have not yet determined how to make the code automagically figure out that it should use MPI on all clusters. 
+ 
+
+==== When I run a pbs batch job, my output files are not group/world readable? ====
+
+The umask is hard-coded as 077 in the PBS src. I think they hard-coded it because jobs are not run through your shell, but are started directly by PBS, so they don't have a umask from your dot files. I can recompile with a different umask, but then every file created from a batch job would be world-readable. Something like this should work, near the end of your batch file: 
+<pre> 
+mpirun -O -np $NUM_PROCS /bin/tcsh -c "sus <args to sus>" 
+</pre>
+ 
+This will run whatever umask setting you have in your .cshrc file or after the mpi call in your batch script, you could: 
+<pre> 
+% cd top_of_data_dir 
+% chmod -R go+rX * 
+</pre> 
+Of course, if the script doesn't finish, then this wouldn't work.
+
+ 
+==== How can I pass environment variables to the cluster nodes with mpirun on Updraft? ====
+
+Optional flags to mpirun: 
+<pre> 
+-x varname[=value][,varname[=value],...] 
+</pre> 
+This passes the environment variable varname to all the nodes used in mpirun. If you specify the =value portion, it will set the specified variable with that value. Otherwise it will use the value of that variable in the current environment, i.e., 
+<pre> 
+mpirun -x SCI_SIGNALMODE=exit,MALLOC_STATS=malloc_stats 
+</pre>
+
+
+==== How do I run 2+ serial jobs on 1 node on updraft so I can utilize all the CPUs? ====
+
+Place the following as the command section of your batch script (instead of 
+the mpirun ... line): 
+<pre>
+program 1 & 
+program 2 
+wait 
+</pre> 
+If you need to move output after one of the jobs finished, you can try:
+<pre> 
+program 1 ; cp $SCRATCHDIR1/*.dat $WORKDIR1 & 
+program 2 ; cp $SCRATCHDIR2/*.dat $WORKDIR2 
+wait 
+</pre> 
+where you can set SCRATCHDIR as the dir the job runs in and WORDIR as the current dir. 
+
+
+
+=== Coding ===
+
+==== What is the difference between new and scinew and when should I use them? ====
+
+You cannot use scinew in some instances. When making an array of user-defined objects (not any of the built-in types), you cannot use scinew unfortunately. Do not use scinew in Array3, or in any templated function where you are allocating an array or the templated type. (i.e. new T[5]). This is due to a "bug" in the C++ specification and various vendors' interpretation of the spec. Otherwise, scinew should be preferred.  It is fine to allocate a single object, just not an array. 
+
+==== Why the single makefile? ====
+
+That is only one of the reasons that we went towards the single makefile approach. The global make clean is just an artifact of the single 
+makefile. Adding a local make clean would be hard, unless it just did: 
+<pre> 
+find . -name "*.o" -print | xargs rm
+</pre>
+which would work but might not always do what you want either.  Personally, I never use make clean. I just do:
+<pre>
+ make cleanreally
+</pre>
+or the above find statement. This leaves the .ii files which makes for a faster link. 
+ 
+Anybody that wants to implement a local make clean, here is the idea of how to do it: use gmake's pattern match rule to look for 
+all of the $(CLEANOBJS) at or below the subdir. 
+<pre>
+clean: 
+rm $(filter $(DIR)/%, $(CLEANOBJS))
+</pre>
+ 
+where getting DIR is left as an exercise to the reader... 
+ 
+==== How do use debug streams? (Environment variable?)? ====
+
+For csh/tch:
+<pre>
+setenv SCI_DEBUG TaskGraph:+[FileNameToStoreInfoIn][,VarName:+[file]][,WaitForDebugger:+]
+</pre>
+For bash/ksh:
+<pre>
+export SCI_DEBUG="TaskGraph:+[FileNameToStoreInfoIn][,VarName:+[file]][,WaitForDebugger:+]"
+</pre>
+
+==== How do I use TAU? ====
+
+See Justin
+
+==== How do I do performance analysis? ====
+
+Compile your program with -g. Then do this:
+<pre> 
+setenv LD_PROFILE libPackages_Uintah_CCA_Components_MPM.so 
+
+./sus ... 
+
+sprof ../../../lib/libPackages_Uintah_CCA_Components_MPM.so 
+</pre>
+ 
+Unfortunately, it will only give you profiles for a single .so, which is very annoying, but it is a first step. 
+ 
+
+==== How do I get the debugger to come up automatically (under Linux)? ====
+
+Here is the magic environment variable to get gdb in a new window whenever sus crashes on linux. 
+<pre> 
+setenv SCI_DBXCOMMAND "gnome-terminal -x gdb sus %d"
+</pre>
+or
+<pre>
+setenv SCI_DBXCOMMAND "xterm -e gdb sus %d"
+</pre>
+
+This only works if you run sus from Uintah/StandAlone, otherwise you will need to add a path to sus (gdb /whataever/Uintah/StandAlone/sus) 
+
+
+==== How can I track down memory problems in sus? ====
+
+Make sure your build is configured with --enable-sci-malloc. If you set the environment variable MALLOC_STRICT (under tcsh: setenv MALLOC_STRICT) then the memory management system will fill "memory" with "bogus" data that can help track down memory errors. 
+
+NOTE: if you set MALLOC_STRICT and suddenly your program starts dying, it is very likely that there is an uninitialized variable in your code that 
+(luckily) defaulted to 0 and thus worked. However, the default to 0 is a coincidence and should not be relied upon. 
+
+See [http://valgrind.org/ valgrind]
+
+see [[MallocTrace]]
+
+==== What is LD_LIBRARY_PATH used for? ====
+
+The environment variable LD_LIBRARY_PATH tells the runtime linker where to look for dynamic libraries that need to be loaded by your program. If your LD_LIBRARY_PATH variable points to libraries that where created by a different compiler than your application, you can experience strange behavior. 
+
+Usually LD_LIBRARY_PATH should not be set (as sus/scirun build in library path information when they are linked), however you can use this variable to dynamically use different libraries if you know what you are doing. 
+
+
+==== I did a svn update from src, and then a gmake, and I get this error: gmake: *** No rule to make target `../src/Core/Util/sci_system.c' ====
+
+This is a typical error when you do an update after files have been removed from SCIRun. The easiest fix is: 
+<pre>
+touch ../src/Core/Util/sci_system.c
+
+gmake
+
+rm ../src/Core/Util/sci_system.c
+</pre>
+
+The problem occurs because the make system is trying to determine the "age" of the dependency file in order to determine if the (.cc/.c) file in question should be rebuilt (into a new .o). This also occurs frequently if a .h file is removed from the tree. Other times this occurs include when you build on one architecture (or specific machine) and then try to build on a different architecture (and sometimes machine.) 
+
+Another alternative is to do the following:
+
+<pre>
+make cleanreally; make
+</pre>
+
+This will clean the entire tree and rebuild everything from scratch.  The use of ccache is encouraged.
+
+==== How do I make emacs insert tabs instead of spaces? ====
+
+To insert tabs instead of spaces, add this to your .emacs:
+<pre> 
+(setq-default indent-tabs-mode nil) 
+</pre> 
+
+
+=== Documentation ===
+
+==== How do I use doxygen? ====
+
+The main Doxygen manual is located at [http://www.stack.nl/~dimitri/doxygen/manual.html the Doxygen project homepage]. The section [http://www.stack.nl/~dimitri/doxygen/docblocks.html documenting the code] is a useful place to start if you are new to Doxygen. If you're looking for a particular command, the [http://www.stack.nl/~dimitri/doxygen/commands.html Doxygen special commands] page will be very useful.
+
+Doxygen can also be used to insert LaTeX into the documentation. This can be done with the [http://www.stack.nl/~dimitri/doxygen/commands.html#cmdfdollar \$f] tag (see link for additional information).
+
+The "official" Uintah Doxyfile (the file used by Doxygen to generate the documentation) exists in Uintah/doc/Other/Doxyfile. 
+
+Doxygen currently runs every hour on the buildbot machine. It downloads the latest Uintah code, runs doxygen, and places the output on the Uintah documentation page. 
+
+
+=== Fortran ===
+
+==== What to do with variable names that are too long? How do I use this PASS3 thing that you mention? ====
+
+To pass an array into fortran, we must also pass the lower and upper bounds. On the SGI, we do this with two integer arrays (low and high) with 3 elements (for the x,y,z bounds). However, GNU fortran does not allow this type of array: 
+<pre>
+double precision A(low(1):high(1), low(2):high(2), low(3):high(3))
+</pre>
+It does however allow this: 
+<pre>
+double precision A(low_x:high_x, low_y:high_y, low_z:high_z)
+</pre>
+ 
+So the fortran interface generates 2 different versions: the first form on SGI because it is more efficient, and the second form on linux because it works. For the most part, the fortran code doesn't see this. However, if you are passing an array into a subroutine, you need to do: 
+<pre> 
+call sub(A, A_low, A_high)
+</pre>
+on the SGI and: 
+<pre> 
+call sub(A, A_low_x, A_low_y, A_low_z, A_high_x, A_high_y, A_high_z)
+</pre>
+ 
+on linux/g77. To make this easier, I made the PASS3 macro, which is short for passing a 3 dimensional array. 
+<pre>
+call sub(PASS3(A))
+</pre>
+which will do the right thing in both cases. The only problem is with very long array names. When this gets expanded: 
+<pre>
+call sub(PASS3(long_name))
+</pre>
+to:
+<pre> 
+call sub(long_name, long_name_low_x, long_name_low_y, long_name_low_z, ...
+</pre>
+
+then it will easily overflow the 72 character limit for fortran code. Thus the need for the PASS3A/PASS3B macros: 
+<pre>
+call sub(PASS3A(long_long_name)
+
+& PASS3B(long_long_name),
+</pre>
+
+which will just split the name expansion onto two different lines of less than 72 characters. 
+
+
+==== Can I use Fortran 90 compilers or does sus only support Fortran 77? ====
+
+We have currently made little investigation into compiling with Fortran 90. We intend to look into this a little more in the future, but not for the 
+moment. However, if you know what you're doing, you may try to use Fortran 90. 
+
+==== Do I need to use gen-fspec with my fortran code? If so, how do I set it up? ====
+
+We only use f77. f90 is a pain. The fspec files are not necessary, but make it simpler to pass Uintah variables from C++ to fortran. Calling a fortran subroutine from C involves creating a prototype where all parameters are passed by pointer, and usually (compiler dependent) adding a single underscore to the end of the function. The fspec scripts generate code to do this automatically.
+ 
+You need to use gen-fspec if you want to pass CC/FC/NC Variables int a fortran function. If you are not using variables like this, you may use a normal fortran convention.The following instructions are for setting up uses of gen-fspec: 
+Suppose I want to make a fortran function call (This comes from Arches/BoundaryCondition.cc)
+<pre> 
+fort_celltypeinit(idxLo, idxHi, cellType, d_flowfieldCellTypeVal); 
+</pre>
+For this call to work, I have to include the file (that will be generated by genfspec). Also, in the sub.mk in the local directory (Arches/sub.mk), it appears that we need to tell the object to depend on that header file:
+In Arches/sub.mk  
+<pre>
+$(SRCDIR)/BoundaryCondition.o: $(SRCDIR)/fortran/celltypeInit_fort.h 
+</pre>
+Now we go to the fortran code:
+<pre> 
+(Arches/fortran/celltypeInit.F)
+</pre> 
+Nowhere in this code is the actual function name. However, we also include the same file: 
+<pre>
+#include celltypeInit.F
+</pre>  
+and if the fortran compiler is what's compiling the code, then the .h file will give it its function definition. Other than that, this file just contains the function body. 
+Then we go to the celltypeInit.fspec file, and all it contains is the function definition: 
+<pre>
+void celltypeinit(IntVector indexLow, IntVector indexHigh, CCVariable pcell, int cellval);
+</pre>
+At compile time, the file celltypeInit_fort.h gets created. This file takes care of trailing underscores, and converting certain C++ objects to fortran objects in the parameter list, etc.  Note that the call in the C++ code is fort_celltypeinit. The function fort_celltypeinit is just a wrapper to celltypeinit, and that call is made in the header file in the #ifdef __cplusplus section. In the #else (fortran) section, is the actual function definition that fortran reads. The fortran code will have to refer to parameters created in the header file (see celltypeInit_fort.h). 
+
+'''Review''': 
+*make a call to a function in your C++ code, it will be fort_ 
+*Include the header file that will be created 
+*Make the header file a prerequisite for the .o file that corresponds to the C++ code that calls the function. 
+*make a function definition in a .fspec file, exactly as you would make it if it were a C++ function. 
+*write the fortran code body for this function in a matching .F file, and refer to parameters as genfspec will produce them in the header file. You might want to compile it (or run fspec) to see what the parameters will be.
+
+=== Graphics ===
+
+==== How can I make mpeg movies from the raw frames? ====
+ 
+On Linux machines with ImageMagick installed you can run the script
+
+src/scripts/ppm_To_mpeg
+
+==== How can I configure and run the Real Time Ray Tracer (rtrt) to make movies? ====
+
+#Go to one of the SGI parallel machines (rapture, muse etc.).
+
+ 2.  Configure and build.
+<pre> 
+ ../src/configure '--enable-package=Uintah Teem rtrt' --enable-optimize 
+ --enable-64bit --with-glut=/usr/sci/local --with-glui=/usr/sci/local 
+ --with-teem=/usr/sci/projects/SCIRun/Thirdparty/teem/IRIX64/MIPSpro-7.3.1.3m-64bit 
+ 
+ gmake -j2 
+</pre>
+ 
+ 3. Set the display variable to your machine. 
+<pre>
+ setenv DISPLAY [yourmachine].utah.edu:0. 
+</pre> 
+
+ 4. Run rtrt.
+<pre> 
+ rtrt -np 16 -no_shadows -bv 0 -scene scenes/uintahparticle2 -rate 1.0 
+ /local/csafe/raid1/[uda_file] -timesteplow 55 -timestephigh 55 
+ -timestepinc 1 -radius 0.0008 
+</pre>
+
+Basic Instructions for RTRT : 
+*'''Left click''' - sets min crop value 
+*''' Middle click''' - color by this value 
+*'''Right click''' - sets max crop value 
+ 
+Use these to twiddle with the color map range 
+*'''Control+Left click''' - Set min value for color map 
+*'''Control+Middle click''' - Reset color map range 
+*'''Control+Right click''' - Set max value for color map 
+ 
+Use these to narrow in on a region of the histogram 
+*'''Shift+Left click''' - Set min for histogram viewing 
+*'''Shift+Middle click''' - Reset histogram viewing to original 
+*'''Shift+Right click''' - Set max for histogram viewing 
+ 
+The only way to control the animation rate is from the command line. You can specify the animation rate with 
+ '''-rate''' [number of frames to display in one second -- default 3]. 
+This can be a float. If you want to display each frame for 2 seconds, use -rate 0.5. 
+ 
+As far as the movie making thing went, I used MovieMaker and then converted the file to a mpeg. You have the raw movie file. Try the QuickTime format too, and see how they compare with quality/size. 
+ 
+I try to only create movies that are less than 2 minutes. If you want, we can get the media crew to piece together some sequences. For a presentation, movies longer than 30 seconds to a minute get really boring. 
+
+==== How do a make a montage of jpg images? ====
+
+Suppose you have 9 jpgs that you want resized to 640x480 and placed in a single image 
+<pre>  
+ montage -geometry "640x480" -tile 3x3 1.jpg 2.jpg 3.jpg 4.jpg 5.jpg 6.jpg 7.jpg 8.jpg 9.jpg montage.jpg 
+</pre>
+
+=== LANL ===
+
+==== How do I log into the LANL machines (Theta,Q)? ====
+
+Use your crypto card to get you login password. Then '''ssh portal.lanl.gov'''. From portal, you can ssh to theta or qscfe1.  When going to qscfe1 from portal, you must use '''ssh -1 qscfe1'''. 
+
+
+==== Why do my submitted jobs not start on Q? ====
+
+If you are seeing this message: 
+<pre> 
+prun: Error: insufficient cpus in allocated resource use -O to override 
+</pre> 
+Then you might want to check that you typed "bsub < batch.job" instead of typing "bsub batch.job" which will not work. 
+ 
+If your job dies on startup because of a "Caught: unknown exception", then just try re-submitting your job. This is a known problem that we are still chasing. It seems to only happen on large (128 procs or greater) runs. 
+
+==== How can I send data faster from the labs (pscp)? ====
+
+Parallel scp (pscp) is now working on Q and I've place it along with the pscp_driver in /usr/projects/uintah/bin/. Everyone should have access to it and I've tested it by pushing data back to rapture. Here's the usage:
+<pre> 
+pscp <number of processors> <dir to push> login@machine:<remote dir> 
+</pre>
+An example 
+<pre>
+qscfe1: pscp 4 inputs harman@rapture.sci.utah.edu:~/tmp/. 
+login: harman@rapture.sci.utah.edu 
+nprocessors: 4 
+localDir: inputs 
+remoteDir: ~/tmp/./inputs 
+Now removing stamp directory 
+Now removing inputs from rapture.sci.utah.edu if it exists sending 
+ARCHES sending CVS 
+sending Examples 
+sending ICE 
+sending IMPM 
+sending MPMICE 
+sending MPMARCHES 
+sending MPM 
+sending input.dtd 
+sending input.ups 
+sending labelNames 
+sending master.ups 
+real 17.0 
+user 4.8 
+sys 11.3 
+</pre>
+Note you must be able to login into ray/rapture/muse/raptor without a password for this script to work. Here's some timing when I played around with the gzip options. 
+
+*120ish sec standard scp 
+*30ish sec with 2 processors 
+*28ish sec with 2 processors, --fast gzip option 
+*20ish sec with 4 processors 
+*37ish sec with 4 processors, using --best gzip option 
+*17ish sec with 4 processors, using --fast gzip option
+
+==== How do I use long-term storage at LANL? ====
+
+#Make sure you are registered to use this service. 
+ Go to https://register.lanl.gov 
+ Click main menu on the left side. 
+ Under Authentication Accounts, click on "High Performance Computing" 
+ If you don't see "Open HPSS Storage" under the list of granted accounts, 
+ click on "Request New Account" on the left side. 
+ Check the Open HPSS Storage box, and click Submit. 
+ 
+ It could take a while to get your account, so try to do this before 
+ you need it. 
+ 
+ 2. From Q (or somewhere else on lanl), type psi. You will be inside your 
+ HPSS filesystem, and normal file system commands work here just like 
+ normal unix commands, and if you prepend a bang (!), it will happen 
+ in the local filesystem. 
+ 
+ The command 'store' will copy a file/directory to HPSS, and the command 
+ 'get' will copy it to the current local direcetory. 
+
+==== How do I log into Q (or LANL) now that portal is gone? OR  How do I use VPN with LANL Q?" ====
+
+I just installed the Windows VPN client that lanl provides. You can get it [http://protected.lanl.gov/nst/VPNinstructions.html here] (you will need your z# and password). There are also downloads and instructions for Linux/Solaris and Mac. I was able to connect using VPN and then "ssh dav@qscfe1.lanl.gov" without a problem. 
+
+
+=== LLNL ===
+
+==== How do I get an LLNL user account? ====
+
+*Follow the instructions on  [https://www.llnl.gov/lcforms/policies/onsite_access_policy.html https://www.llnl.gov/lcforms/policies/onsite_access_policy.html]
+*Once you get your account, tell Dav (dav at sci.utah.edu) that you need to get in the 'uintah' group.
+
+The LLNL machines require you to login with VPN prior to getting into the machine.  You will need to contact the LC Hotline Account Specialists via e-mail to lc-support@llnl.gov to request a VPN account. The request can take up to several days.  Follow the instructions on [https://access.llnl.gov/vpn_access LLNL VPN page].  Make sure to follow the VPN-C (VPN for Collaborators) instructions.   You can get the newest VPN client from [https://access.llnl.gov/vpn/clients.php https://access.llnl.gov/vpn/clients.php]. 
+
+
+==== Where is Hypre at LLNL? ====
+<pre>
+HYPRE_DIR := -L/usr/apps/hypre/beta/lib 
+HYPRE_INC := -I/usr/apps/hypre/beta/include 
+HYPRE_LIB := -lHYPRE_LSI -lHYPRE_blas -lHYPRE_struct_ls -lHYPRE_struct_mv 
+</pre>
+If you are getting errors in the mli_* files, do this: 
+<pre> 
+mv FEI_mv FEI_mv.hide 
+./configure 
+make 
+</pre> 
+Apparently they do there development on Linux and didn't run into this problem. They said it's fix now but the version hasn't been released 
+yet. 
+
+
+==== What are some hints on running at LLNL? ====
+
+I had a meeting with Barbara while I was at LLNL. She gave me some hints on using blue and frost.  Here are some of the questions that I asked: 
+ 
+*pdebug vs pbatch ? 
+ It's not always faster to submit your jobs in the debug pool. If the 
+debug is being used alot (like on frost), submitting to the batch pool 
+with a short time (like 30 mins) will get your job to run earlier. A 
+good command to check is "spj" 
+ 
+*Leaving a processor free on each node? 
+ From her experiense, leaving a processor free from each node doesn't 
+help much on blue (there are only 4 processors per node) but helps a lot 
+at frost. She said they can rearrange the configuration and give us the 
+debug node also next time for our big run. 
+ 
+*Optimal big case during normal run? 
+ Using the lowest maximum allowed can usually get the cases to run pretty 
+fast. Like on frost, 24 nodes is the max during the day and lots of 
+people run cases that size. If you ask for 32, then it might not run 
+for several days. And on blue is 128 nodes but of course there is the 2 
+hr. during the day factor. But I guess we will just have to do the 
+dependent condition. Basically by doing this, you have a better chance 
+to get your job to run since it can be done either during the day or at 
+night. 
+ 
+Another helpful pstate that I'm using is: 
+<pre> 
+pstat -A -o jid,name,user,status,maxtime,used,maxnodes,xct,prio 
+ 
+JID     NAME          USER     STATUS   MAXCPUTIME    USED    MAXNODES    XCT     PRIORITY
+ 
+11867  nb_pen_nw.run deveritt *MULTIPLE    50:00      0:00      0           0       0.000 
+</pre> 
+This will give you info about other cases like how long they asked for 
+and how much long and their priority. 
+ 
+==== How do I use long term storage at LLNL? ====
+
+Turns out that it is as simple as ftp'ing whatever you want to storage.llnl.gov. 
+<pre>
+ ftp storage.llnl.gov 
+</pre> 
+With ftp you can "mkdir", "cd", "put", and "get", etc. 
+ 
+==== How do I check our machine queue usage/time on frost/blue at LLNL? ====
+
+Here is the command. Change the dates as needed. 
+<pre>
+pcsusage -bm -b utah -u all -tb oct 01 2002 -te dec 31 2002
+</pre>
+
+==== How do I request dedicated time on frost or blue (LLNL)? ====
+
+First, coordinate the request with Dav and the Homebrew team. You will need to IPA first at this web site: 
+<pre> 
+https://access.llnl.gov/ipa/login 
+</pre> 
+Then go to this web site: 
+<pre> 
+https://lc.llnl.gov/computing/forms/expedited_runs.html 
+</pre> 
+It will ask you for your LLNL user id and password. 
+
+==== On Frost, why doesn't it let me allocate more than 256MB of memory? ====
+
+By default, AIX executables can use only 256MB. This is determined by a bit in the header of the executable, it is not a property of the code itself. 
+ 
+You can change this setting at link time by adding the link option '-bmaxdata:0x80000000' to your link line. No recompilation is otherwise necessary.  The leading '8' indicates how many 256MB segments you want to have (for a maximum of 2GB). 
+ 
+You determine an existing executable's limit using 'dump -ov a.out'. The last two lines will be something like: 
+<pre> 
+maxSTACK maxDATA SNbss magic modtype 
+0x00000000 0x00000000 0x0003 0x010b 1L 
+</pre> 
+The number under maxDATA indicates how much memory you can use. The default '0x00000000' is 256MB. You can change an existing executable's limit using the 'setbmaxdata' script: 
+<pre> 
+setbmaxdata 8 a.out 
+</pre> 
+Then using dump -ov a.out, you will see for the last two lines: 
+<pre> 
+maxSTACK maxDATA SNbss magic modtype 
+0x00000000 0x80000000 0x0003 0x010b 1L 
+</pre> 
+To speed up debugging, etc. we often recommend using 0x70000000 unless your application really needs all 2GB. I would also recommend using 'dump -ov' on your executable linked with -bmaxdata to make sure you are getting what you want. 
+ 
+BTW, if you are using g++, you need to add -Wl, before -bmaxdata in order to get it to work properly. Otherwise, g++ will interpret it as -b -m -a, etc. which causes really bad things to happen and cryptic error messages. 
+
+==== How do I determine the number of nodes being used on ALC (at LLNL)? ====
+
+Use the "usage" script (modified from the inferno script of the same name by Todd) to get this information. The script is located in /usr/gapps/uintah/bin/usage. 
+ 
+==== How do I get onto LLNL's Thunder machine? What is it? ====
+
+To get access to LLNL's Thunder cluster, you need to send a request to dav@sci.utah.edu. He will then approve the request and forward it to LLNL (lc-support@llnl.gov). For information about the Thunder cluster, go [https://computing.llnl.gov/?set=resources&page=OCF_resources here]. 
+
+==== Why are my exceptions printing out garbage? ====
+
+If exceptions are printing out garbage for you, then you are probably using gcc 3.3 or earlier to compile with. To force exceptions to print out information in a compiler independent way, configure Uintah with the flag '''--enable-exceptions-crash''' and rebuild. This should give you more informative exceptions. 
+ 
+=== MPI ===
+
+==== Lam vs OpenMPI? ====
+*Lam MPI (http://www.lam-mpi.org/) has moved to maintenance mode and their developers suggest that you move to OpenMPI (http://www.open-mpi.org/).
+
+*The OpenMPI tarball is located in /usr/sci/projects/Uintah/tarballs/openmpi-1.2.7.tar.gz (or can be easily downloaded from the OpenMPI web site).
+
+*Mac OSX / Linux Compilation 
+**Untar tarball and cd into openmpi directory.
+**Make sure that a fortran compiler (gfortran) is already installed.
+
+<pre>
+> cd openmpi-1.2.7
+> mkdir build
+> cd build
+> ../configure --prefix=/usr/local/openmpi
+> make -j4
+> make install
+</pre>
+
+==== What environment variables do I use with MPI? ====
+
+This is for SGI's (perhaps the IBM SP?) 
+<pre>
+setenv MPI_MSGS_PER_HOST 2048
+
+setenv MPI_MSGS_PER_PROC 1024
+</pre>
+
+==== Memory usage and MPI_TYPE_MAX ====
+
+FYI, this is a case study you should know about just in case this kind of thing happens in the future. 
+ 
+I tracked down the highwater memory test failures of ICE and MPMICE to the fact that I recently added: 
+<pre>
+setenv MPI_TYPE_MAX 10000 
+</pre>
+to my .cshrc on rapture.sci. 
+ 
+The default MPI_TYPE_MAX is 1024. So increasing it to 10000 causes MPI to use significantly more memory (at least, relative to the memory these ICE and MPMICE runs were using). So the lesson here is that if you are having failures with highwater memory tests in the regression tester, this is one culprit to look at. One way to tell if this is the problem is to open up the '''malloc_stats''' file in your results and in the gold standard, search for '''MPI initialization''' and compare the number of bytes. The number will be 4 times whatever your MPI_TYPE_MAX is set to. 
+ 
+The way I could see people running into this in the future is if they run tests manually on their account where they don't have MPI_TYPE_MAX 
+set (or set to a different value than I have it set to) and then replace the gold standard with these results. The way to prevent this would be 
+for everybody to have the same values set for the MPI environment variables in their .cshrc. I have the following in my .cshrc: 
+<pre>
+setenv MPI_MSGS_PER_HOST 32768
+
+setenv MPI_MSGS_PER_PROC 8192
+
+setenv MPI_TYPE_MAX 10000
+
+</pre>
+
+=== Matlab Tricks ===
+
+==== How do I make a contour plot in matlab? ====
+
+You should be in the Standalone directory and lineextract must be compiled 
+<pre>  
+ %<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>____ 
+ % Hard wired Variables 
+ ts = 4 % timestep 
+ level = 0; 
+ uda = test.uda; 
+ startEnd ='-istart -1 -1 8 -iend 17 17 8'; 
+ 
+ %<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>____ 
+ % import the data 
+ c = sprintf('lineextract -v delP_Dilatate -l %i -timestep %i %s -o delP -m 0 -uda %s',level,ts,startEnd,uda); 
+ [s, r] = unix(c); 
+ 
+ delP = importdata('delP'); 
+ x = delP(:,1); 
+ y = delP(:,2); 
+ z = delP(:,4); 
+ %<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>____ 
+ % reshape and plot the data (this is the trick to contour plots) 
+ X = reshape(x, [18 18]); 
+ Y = reshape(y, [18 18]); 
+ Z = reshape(z, [18 18]); 
+ 
+ [C,h] = contourf(X, Y ,Z); 
+ clabel(C,h); 
+ colormap jet 
+</pre>
+
+=== Miscellaneous ===
+
+==== Linux SCIRun GUI Windows Not Appearing ====
+*Date: Apr. 23, 2008
+*By: Kurt Zimmerman
+*Answer: If you press the UI button on a SCIRun module and the GUI does not appear, but instead an icon on the Linux tool bar for that GUI blinks, and you find that you need to press that button to get the GUI to appear, you can fix the issue by doing the following:
+
+WRT KDE not raising already opened module interfaces when the gui button is re-clicked... It appears that changing the focus policy to "Focus Under Mouse" does the trick.   "Focus strictly under mouse" also seems to work.
+
+*Open the Control Center, go to Desktop/WindowBehavior/Focus tab and choose one.
+
+*For some reason "Focus Follows Mouse" and "Click to Focus" won't allow the windows to raise.
+
+==== How do I get passwordless entry to LANL (or anywhere else for that matter)? ====
+
+Here is a method that I believe will work to remove the need to type in your password when you ssh from anywhere to rapture (either for cvs or for sending data files.) 
+ 
+You need to follow these steps: 
+ 
+*ssh to the machine you want passwordless access FROM 
+ 
+*ssh-keygen -t dsa 
+ 
+ This is done only once. Press return, then enter a pass phrase that you will remember as you will need it once every log in session. This will create files in your ~/.ssh directory - '''id_dsa''', and '''id_dsa.pub'''. You may also use '''ssh-keygen -t rsa''' for rsa (it will create '''id_rsa''' and '''id_rsa.pub'''), or '''ssh-keygen -t rsa1''' if you need ssh 1 protocol. 
+ 
+ 
+*Copy the data from "id_dsa.pub" (or id_rsa.pub) (that was generated in your .ssh dir on the machine you logged in to) to rapture (or the machine 
+you want passwordless access TO) and append it to a file named  '''~/.ssh/authorized_keys'''  Now, everytime you want to do the no password ssh'ing from that location to rapture type: 
+
+*ssh-agent 
+
+ This is done only one time as you first log in. 
+
+Run the commands it prints to the screen (which adds some stuff to your environment). 
+
+*ssh-add ~/.ssh/id_dsa 
+
+ This is done only one time after the ssh-agent enter your pass phrase that you used above. 
+ 
+*ssh name@rapture.sci.utah.edu (or to the machine you copied the public key) 
+ At this point (from now on in this log in session) you can ssh freely to rapture. You will also be able to ssh freely from any xterms you kick off. 
+ 
+ This sort of thing should also work to go to/from other machines. BTW, the '''id_dsa''' file contains your private key. It should be only readable by you. The id_dsa.pub contains your "public" key. In theory, this is what you can give to other people so that they can send encrypted data to you that only you can decipher. 
+ 
+(This part isn't necessary, it's just optional extra power) 
+The ssh-agent and ssh-add don't *really* need to be done every time. In theory, whenever you run an ssh-agent, it stays in memory until the machine reboots (or until root kills it). To take advantage of this, you can save the commands that ssh-agent outputs to a file, and then just source that file when you log in. And if you have already authenticated (ssh-add) to that ssh-agent, you won't need to do it or type in your passphrase again. 
+ 
+Here are two aliases that facilitate this process (keep each one on one line). Add them to your .cshrc or .aliases file. 
+<pre> 
+ alias agent 'rm -f "$HOME"/.ssh/<tt>hostname</tt>.agent ; 
+ ssh-agent > "$HOME"/.ssh/<tt>hostname</tt>.agent ; 
+ source "$HOME"/.ssh/<tt>hostname</tt>.agent ; ssh-add' 
+</pre> 
+This saves the output of ssh-agent to a file, sources it, and does ssh-add. You will need to type your pass-phrase here. You will only need to do this once, or until the process gets killed. 
+<pre> 
+alias sshagent 'if (-e "$HOME"/.ssh/<tt>hostname</tt>.agent) 
+source "$HOME"/.ssh/<tt>hostname</tt>.agent ; endif' 
+</pre> 
+This one checks for the file that should be created by this computer, and if it exists, it sets up the environment to run with that ssh-agent. If yourun sshagent at the end of your .cshrc, you may never have to type passwords again! However, if the machine reboots or your ssh-agent gets killed, this alias won't work, and you will need to run 'agent' again. Be extremely secure when doing this, make sure your .ssh directories and these files can be read only by you. 
+ 
+So, once on the machine you want to ssh from, type 
+ 
+*agent 
+ 
+and at the bottom of your .cshrc file (after the aliases that you added above) add 
+ 
+sshagent. 
+ 
+This will set everything up. Also, before our run agent, make sure that there aren't already any ssh-agents owned by you on that machine 
+<pre> 
+ps -fu username | grep ssh-agent. 
+</pre> 
+Kill them before you run the agent alias. 
+
+==== How can I turn off the compilation Arches (or MPM or ICE)? ====
+
+To turn off compilation of ARCHES (this works for turning off MPM/ICE too) use the script 
+<pre> 
+Uintah/Test/helpers/useFakeArches.pl path-to-SCIRun. 
+</pre> 
+This basically edits the sub.mk files to remove references to Arches and builds an empty Arches class. Likewise, useFakeIce.pl, useFakeMPM_ICE.pl, 
+and useFakeMPM.pl (this one is in the works) will turn off ICE, MPM and ICE, or MPM, respectively. 
+
+==== How do you get generic execution time measurements from a program? ====
+
+/usr/bin/time sh "sus -ice inputs/whatever.ups >& time.log" > & time.log
+
+==== How can I change the PETSc I am using to another without reconfiguring? ====
+
+You can edit the '''configVars.mk''' file. Specifically you will need to modify the PETSC_LIBRARY file and have it point to the right place. This assumes that the build of PETSc works and uses the same version of MPI that you are linking sus against (hence the problems we were having last week on the cluster). Then delete all the libraries (rm lib/*.so) and recompile.
+
+ 
+==== How do I make mpeg movies from raw frames? ====
+
+==== How do I find out the kernel version and archetecture I am running on? ====
+
+From the terminal type "uname -a" to print out all OS information. 
+
+==== Compiling with Distcc ====
+
+DistCC is a distributed/parallel compiler that runs on inferno (and many other machines) that allows you to use nodes on a distributed cluster to more quickly compile lots of code.
+
+WARNING: If you plan to use distcc for Uintah, you need configure with it and always use it.  (The reason for this is that distcc uses a different method of creating the .d (dependency) files then standard gcc.)
+
+==== Setting Up Distcc ====
+
+To set up distcc, you have to use a technique called 'masquerading' for the g++ and gcc compilers.  To do this, you must create symbolic links from g++/gcc to distcc and place the directory of these symlinks before the directory of the real g++/gcc in your PATH.
+
+For example: (Note, this only needs to be done one time.)
+
+<pre>
+> mkdir ~/bin
+> cd ~/bin
+> ln -s /usr/local/distcc/bin/distcc gcc
+> ln -s /usr/local/distcc/bin/distcc g++
+
+# Modify your .cshrc (or correspondingly your .bashrc) file:
+
+setenv PATH ~/bin:$PATH
+</pre> 
+
+By doing this, you will end up using distcc always as your compiler (when you run gcc or g++).  To facilitate this use, you need to set a few other environment variables as described below.
+
+==== Quieting Distcc ====
+
+Distcc can (and does) spew a lot of diagnostic information at the user... Most of the time this information is redundant and only clogs the output... To take care of this, you can tell 'distcc' to use a log file for its output, leaving your compile information clean.  This is done with the following env var:
+
+<pre>
+> setenv DISTCC_LOG filename
+
+# For 'filename', I suggest either "/dev/null" (if you don't like playing with a net), or ~/.distcc/log (which you may need to clean up from time to time).
+
+</pre>
+
+==== DISTCC_HOSTS ====
+
+Use the 'DISTCC_HOSTS' env var to tell distcc which computers it can use to compile your code.
+
+
+==== Verifying Distcc ====
+To confirm that 'distcc' is running on the machines you requested, you can run the following command (from another terminal on the node you ran distcc from):
+
+<pre>
+> watch distccmon-text
+</pre>
+
+==== File Transfer ====
+
+Now that we can access storage.llnl.gov from your local machine through a 
+regular vnpc connection, you can do a couple of really cool things to make 
+your life easier for managing data transfers.
+
+If you are running linux, you can install the curlftpfs package which allows 
+you to mount storage.llnl.gov as a virtual file system on your local 
+computer.  Moving files back and forth is as simple as cp filename 
+mount-point-storage.
+
+This is very similar to using sshfs for mounting remote disks as local disks, 
+and both sshfs and curlftpfs use the same fuse backend.
+
+Here is the command I use to mount things:
+
+#create a directory:
+<pre>
+mkdir mnt/storage
+</pre>
+2.  Figure out what your uid and gid usually by looking at /etc/passwd file.
+<pre>
+curlftpfs -o umask=000 -o uid=1000 -o gid=1000 -o user=jas:passwd storage.llnl.gov mnt/storage
+</pre>
+3.
+<pre>
+cd mnt/storage
+</pre>
+4.  Interact with the mnt/storage just as you would any local filesytem
+
+To unmount the filesystem:
+<pre>
+fusermount -u mnt/storage
+</pre>
+
+==== From Utah To LLNL ====
+
+The best way to transfer files from Utah to LLNL (or other Labs) is:
+
+#Login in to a llnl machine using screen: 
+<pre>
+	ssh -P 922 alc.llnl.gov -t screen -RD
+</pre>
+2. Then use: (notice the '.' at the end of the command)
+<pre>
+rsync -aP inferno.sci.utah.edu:/location/of/data/directory .
+</pre>
+3. Then you can use "ctrl-a d" to logout
+
+4. You can then do #1 above and see the rsync in progress.
+
+5. Always use #3 to logout (preserves your connection)
+
+==== From LLNL To Utah ====
+
+To transfer large Uintah Data Archives (UDAs) from one machine to another, use the pscp2 program:
+
+<pre>
+.../src/scripts/LLNL_scripts/pscp2
+</pre>
+
+===== Interrupted Transfers =====
+
+While pscp2 is running, a list of files that have been successfully sent are recorded in UDA/.transferred_files/stamp.  (If you don't have permission to write to that directory, then they are recorded in /tmp/.transferred_files_<uda>_<userId>/stamp.)  If the transfer does not complete, then this list of files is used to allow for restarting the transfer.  If the transfer completes, then this list of files is removed.
+
+===== Recording Transfer Information =====
+
+Pscp2 will store a file named <b>data_transfer_record</b> inside the UDA.  This file records the time and place of the data transfer.  This file will be appended to if the data is moved more than once (to remind users of where/when data is copied).
+
+===== Validating the Uda =====
+
+It is suggested that you run validateUda on your UDA after the transfer.
+
+<pre>
+.../src/Packages/Uintah/scripts/validateUda
+
+   usage:  validateUda  <udas>
+
+  This scripts performs the following tests on a uda:
+    0)  does index.xml exist
+    1)  does each timestep listed in the index.xml file exist
+    2)  Does timestep/timestep.xml file exist
+    3)  Does a level directory for each level exist
+    4)  for each level directory does a pxxxx.xml file exist
+    5)  for each level directory does a pxxxx.data file exist and is size > 0
+</pre>
+
+
+==== Handles (Smart Pointers) ====
+
+The purpose of using a Handle is to allow multiple portions of the code to access the same (allocated) data and then to return the allocated memory to the system (automatically) when everyone is done using it.  In most cases, the data within a handle should be "read only", unless explicit safety precautions are put into place to handle possible thread created race conditions.  (Uintah, as currently implemented, does not rely upon threads, and thus this is not a concern.  However, it is quite possible that in the near future threading will be introduced and thus this becomes an important concern.)
+
+A Handle is a reference counted object, basically a class around a pointer that counts all outstanding references to the pointer.  AddReference() adds one to the reference count.  Typically you should not manually modify the reference count, but there are some occasions that arise in which you may need to. 
+
+To give an example lets say you have a Handle to an integer:
+
+<pre>
+MyIntegerHandle myhandle  = new int(5);   // object is allocated and reference count is increased to 1
+MyIntegerHandle myhandle2 = myhandle;     // reference count (to the original "new int(5)" is increased to 2
+                                          //   (ie, two people are looking at the same data now.)
+delete myhandle;                          // reference count is decreased to 1 (object is NOT deleted)
+delete myhandle2;                         // reference count is decreased to 0 and object IS deleted
+</pre>
+
+
+
+=== SUS ===
+
+==== What is sus? Pronunciation? ====
+Standalone Uintah Simulation (application). Pronounced '''sus''' (short '''u''') rhymes with '''fuss'''. 
+
+==== How do I give sus input? What is a .ups file? ====
+
+The xml file basically specifies the input and output of a module as well as some other basic info for module creation. If you are just adding more operators and using the same input and outputs, then you can safely ignore the xml file. The tcl file is where you set up the visual code for a module, entries, buttons, sliders etc. The tcl code and the C++ code usually "communicate" via GuiVariables, although 
+there are other means of passing info between the two.
+
+==== Make gives me an error: *** No rule to make target <tt>/uufs/crsim.utah.edu/sys/pkg/mpich/1.2.6/include/mpi.h', needed by </tt>Packages/Uintah/StandAlone/tools/extractors/timeextract.o'.  What's wrong? ====
+
+This is usually caused by one of two issues:
+*The code is being re-compiled on a machine different than the one it was originally compiled.
+*The library has been moved/deleted
+
+You should check to see if the file /uufs/crsim.utah.edu/sys/pkg/mpich/1.2.6/include/mpi.h actually exists. You can try to solve the problem by:
+*rm Package/Uintah/StandAlone/tools/extractors/timeextract
+*(at the top of the binary directory) ../src/scripts/repair/mpi.h
+
+
+==== How long does a ICE/MPMICE timestep take (on frost/raptor)? ====
+
+<pre>
+Raptor ICE problem 2 ice_matl 
+
+Time=0.00715542, delT=7.37676e-05, elap T = 144.165, DW: 97, Mem Use = 12435456 
+Time=0.00722918, delT=7.37676e-05, elap T = 145.641, DW: 98, Mem Use = 12435456 
+Time=0.00730295, delT=7.37676e-05, elap T = 147.098, DW: 99, Mem Use = 12435456 
+ 
+Frost ICE problem 2 ice_matl 
+
+Time=0.00715542, delT=7.37676e-05, elap T = 149.435, DW: 97, Mem Use = 15147616 
+Time=0.00722918, delT=7.37676e-05, elap T = 150.962, DW: 98, Mem Use = 15147616 
+Time=0.00730295, delT=7.37676e-05, elap T = 152.476, DW: 99, Mem Use = 15147616 
+ 
+ 
+Frost MPMICE problem, 1 ice_matl 2 mpm_matl 
+
+Time=0.0547642, delT=0.0027551, elap T = 103.666, DW: 21, Mem Use = 18752672 
+Time=0.0575193, delT=0.00275559, elap T = 108.634, DW: 22, Mem Use = 18752672 
+Time=0.0602748, delT=0.00275601, elap T = 113.47, DW: 23, Mem Use = 18752672 
+Time=0.0630309, delT=0.00275639, elap T = 118.401, DW: 24, Mem Use = 18752672 
+ 
+Raptor MPMICE problem, 1 ice_matl 2 mpm_matl 
+
+Time=0.0547642, delT=0.0027551, elap T = 111.474, DW: 21, Mem Use = 15089664 
+Time=0.0575193, delT=0.00275559, elap T = 115.989, DW: 22, Mem Use = 15089664 
+Time=0.0602748, delT=0.00275601, elap T = 120.612, DW: 23, Mem Use = 15089664 
+Time=0.0630309, delT=0.00275639, elap T = 125.222, DW: 24, Mem Use = 15089664 
+Sus: going down successfully 
+ 
+Raptor configure line 
+../src/configure --enable-64bit --enable-package=Uintah '--enable-optimize=-Ofast -G0 -OPT:Olimit=20000 -IPA:plimit=20000' --disable-sci-malloc --enable-assertion-level=0 
+ 
+Frost configure line 
+../src/configure --enable-32bit --enable-package=Uintah --with-thirdparty=/usr/apps/uintah/SCIRun_Thirdparty/1.4.2/aix/xlC-32bit --disable-sci-malloc --with-zlib=/usr/local --with-mpi=/usr/lpp/ppe.poe --enable-optimize=-O2 --enable-assertion-level=0
+</pre>
+
+
+==== What scripts are there that can help me with VarLabels? ====
+
+Update of /csafe_noexport/cvs/cvsroot/SCIRun/src/Packages/Uintah/StandAlone/inputs 
+
+
+In directory csf:/tmp/cvs-serv346188 
+ 
+Added Files: 
+ labelNames 
+Log Message: 
+ An aid for those who can't remember all the different variable labels. 
+ 
+ This script spits out the variable names for the different components 
+ usage: 
+ labelNames 
+
+==== How do I get sus to output checkpoints at specified walltime intervals? ====
+
+If you have this in your .ups file: 
+<pre> 
+<DataArchiver> 
+ ... 
+ <checkpoint walltimeStart="<startnum>" walltimeInterval="<intnum>"/> 
+ ... 
+</DataArchiver> 
+</pre> 
+where startnum and intnum are in seconds, it will do a checkpoint starting at startnum seconds, and then every intnum seconds after that. 
+ 
+I.e., if I had: 
+<pre> 
+<checkpoint walltimeStart="3600" walltimeInterval="7200"/> 
+</pre>
+Then it would start doing checkpoints in one hour, and then every two hours after that, or
+<pre> 
+<checkpoint walltimeStart="10800" walltimeInterval="7200"/> 
+</pre>
+then it would start at 3 hours, and then every 2 hours. 
+ 
+
+Keep in mind, though, that it could take a while to do the checkpoints and that it will wait for a timestep to complete before it outputs checkpoints. So keep probably 10-20 minutes before you know your run will terminate. 
+ 
+Also note that data output and checkpoints can happen after every n timesteps, i.e., 
+<pre> 
+output: <outputTimestepInterval>1</outputTimestepInterval> 
+checkpoint: <checkpoint cycle = "2" timestepInterval = "500"/> 
+</pre> 
+or after every n simulation seconds 
+<pre> 
+<outputInterval> 0.01 </outputInterval> 
+<checkpoint interval="0.0005" cycle="2"/> 
+</pre>
+
+==== What environment variables do sus/scirun respond to? (Or, how do I get SCIRun/sus to exit cleanly?) ====
+
+The following environment variable can be used in either sus or scirun: 
+
+{| border=1 class="simple"
+! SCI_DBXCOMMAND 
+! command 
+! run this debug command on a signal/abort (the pid will be provided) 
+|- 
+|  SCI_SIGNALMODE  
+|         
+|  Default - ask user what to do on abort 
+|- 
+|                  
+|  exit   
+|   exit without prompt
+|- 
+|                  
+|  dbx    
+|  invoke SCI_DBXCOMMAND if it exists, or dbx (on sgi, or on others, gdb) 
+|- 
+|                  
+|  cvd    
+|  another debugger to try 
+|- 
+|                  
+|  resume 
+|   try to keep going   
+|- 
+|  SCI_EXCEPTIONMODE (not currently used) 
+|   
+|  Default - ask user what to do on exception 
+|- 
+|                  
+|   abort  
+|  abort without prompt 
+|- 
+|                  
+|  dbx     
+|  invoke SCI_DBXCOMMAND if it exists, or dbx (on sgi, or on others, gdb) 
+|- 
+|                  
+|  cvd     
+|  another debugger to try 
+|- 
+|                  
+|   throw  
+|  throw the exception 
+|- 
+|  MALLOC_STRICT   
+|          
+|  causes all memory to be strictly initialized (0xffff5a5a) 
+|- 
+|  MALLOC_LAZY     
+|          
+|  turns off memory auditing 
+|- 
+|  MALLOC_TRACE    
+|  filename 
+|   traces memory to filename or stderr if no filename 
+|- 
+|  MALLOC_STATS    
+|  filename 
+|   outputs memory results at exit time to filename or stderr if no filename 
+|- 
+|  MALLOC_PERPROC  
+|   filename  
+|   outputs memory usage per timestep to filename or cout if no filename 
+|}
+
+
+   
+
+
+==== How do I include an xml file from my .ups file (so I don't need to have the same things in many different files)? ====
+
+Anywhere in your ups file where you want to replace the include tag with a larger set of tags: 
+<pre>
+<Uintah_specification> 
+ 
+ <DataArchiver> 
+ <include href="saveLabels.xml"/> 
+ <outputInterval>1.0</outputInterval> 
+ ... 
+ <MPM> 
+ <material> 
+ <include href="MaterialData/MaterialConst4340Steel.xml"/> 
+ ... 
+</Uintah_specification> 
+</pre> 
+Specifically, the include tag has the syntax: 
+<pre> 
+<include href="filename"> 
+</pre>
+where filename is either absolute or relative to the path of the file doing the including. 
+ 
+The included file needs to look like this (this hasn't changed): 
+ 
+This is inputs/MPM/MaterialData/MaterialConst4340Steel.xml: 
+<pre> 
+<?xml version='1.0' encoding='ISO-8859-1' ?> 
+<!-- 4340 Steel --> 
+<Uintah_Include> 
+ <density>7830.0</density> 
+ <toughness>10.e6</toughness> 
+ <thermal_conductivity>38</thermal_conductivity> 
+ <specific_heat>477</specific_heat> 
+ <room_temp>294.0</room_temp> 
+ <melt_temp>1793.0</melt_temp> 
+</Uintah_Include> 
+</pre> 
+the syntax of the file is: 
+<pre> 
+<?xml version='1.0' encoding='ISO-8859-1' ?> 
+<Uintah_Include> 
+ <any tag or set of tags that you want/> 
+</Uintah Include> 
+</pre>
+
+==== How do I debug mpi jobs with gdb? ====
+
+This should work on any machine (with gdb) with any number of processors. Of course, it is easier to debug problems with only one processor (and even though Arches must be run with mpi, you can still mpirun -np 1 sus ...). To do this: 
+<pre>
+gdb sus <pid>
+</pre> 
+One method I frequently use is this:
+<pre> 
+setenv INITIAL_SLEEP_TIME 10 
+mpirun -np 2 -x INITIAL_SLEEP_TIME sus <args> & (You need the -x for inferno). 
+</pre>
+It will hit a spot in main() after the argument parsing but before it really does anything, and sleep for 10 seconds (or whatever you set INITIAL_SLEEP_TIME to), and will say: 
+<pre>
+SLEEPING FOR X SECONDS TO ALLOW DEBUGGER ATTACHMENT PID is XXXXX. 
+</pre>
+If you have garbled output on more than one proc, you can always '''ps -fu <username>''' and look for the sus processes yourself, or edit the lines that output this in sus.cc to use cout instead of cerr. And it will do this for every process, so you can attach a different debugger in a different xterm if you really want to. Then just debug normally from there. It will probably stop in some sleep code, that you can just step through in a few steps, or you can continue to the spot where it seg-faults.
+
+==== How do I track memory leaks? ====
+
+- You need to have a build of sus where you have enabled sci-malloc.  (i.e. your configure lines should have " --enable-sci-malloc"). Add 
+ '''--enable-scinew-line-numbers''' to get files with line numbers where  scinew detects a memory leak. 
+ 
+ - Set the environment var MALLOC_STATS to a 'filename'. 
+ 
+ - Edit your code and add: 
+ 
+ const char* old_tag = AllocatorSetDefaultTag("task abc"); 
+ 
+ to the top of each task (or the top of each region you want to test). 
+ 
+ AllocatorSetDefaultTag() returns the current string, so you  want to reset it at the end of your task to avoid misleading tags  for leaking memory. To to this, just add: 
+ 
+ AllocatorSetDefaultTag(old_tag); 
+ 
+ at the end of each task. (old_tag was set above by the first call  of AllocatorSetDefaultTag(). 
+ 
+ - Recompile 
+ 
+ - Run 
+ 
+ - Look at the 'filename' file and look for the non-freed memory. It  should be labeled with the name of the task that you entered. You  can add more AllocatorSetDefaultTag() calls in this task if you  need to narrow it down more. 
+ 
+ - You should call AllocatorResetDefaultTag() at the highest level of  setting the default tag. This will set it back to the default tags.  The reason AllocatorSetDefaultTag(old_tag) won't do this is there are  actually three tags (malloc, new, and new[]) that are being set, and AllocatorResetDefaultTag() resets all three back to their original value. 
+ 
+
+==== Is there a way to verify uda directory contents without launching scirun and going through all of the timesteps? ====
+
+If your data is not too large, you could always do: 
+<pre> 
+ ./puda -varsummary [uda] 
+ </pre>
+This will touch all of the data and timesteps. 
+ 
+
+==== How do I run the dynamic load balancer? ====
+
+Add the following section to your ups file: 
+<pre> 
+ <LoadBalancer> 
+ <timestepInterval>500</timestepInterval> 
+ <cellFactor>.5</cellFactor> 
+ <dynamicAlgorithm>particle3</dynamicAlgorithm> 
+ <gainThreshold>0.0</gainThreshold> 
+ <doSpaceCurve>true</doSpaceCurve> 
+ </LoadBalancer> 
+</pre> 
+ 
+The timestepInterval is how often loadbalancing will occur (you can also use <interval>#</interval> where # is a number in terms of the simulation 
+time). Note that for all the cases I've done, the load balancer has done most of its good work on the first timestep, and subsequent cases didn't help much, but this will depend on your problem, so based on experimentation, you might want this to be a higher or smaller number. 
+ 
+The cellFactor tells the loadbalancer how much to count each cell in terms of particles to determing the total patch cost. I have found that between .5 and .7 are good numbers for MPM simulations, but you are welcome to experiment and that around 1.0 are good for MPMICE simulations. 
+ 
+So far, the load balancer only works well for MPM-based simulations, the others, including AMR simulations are currently a work in progress.  The dynamicAlgorithm is which algorithm to use to do at runtime. The choices are 
+ 
+  '''static''' - pretty much the same as the default load balancer 
+  
+  '''cyclic''' - rotates the patches in a cyclic manner among processors (pretty worthless except as a test) 
+  
+  '''random''' - assigns each patch to a random processor (also pretty worthless except as a test) 
+  
+  '''particle1''' - decent algorithm, but worse than static 
+  
+  '''particle2''' - not a good algorithm, way worse than static 
+  
+  '''particle3''' - pretty good algorithm - this is what we showed at the TST. 
+ 
+So chances are, if you want to try anything useful with the Load Balancer, do particle3. 
+ 
+'''gainThreshold''' is optional - it tells the load balancer that instead of loadbalancing every n timesteps, first check to see if it's worthwhile to do so. More specifically, it calculates the std deviation of processor cost (where cost is based on the cellcost*numcells + numParticles) with and without load balancing, and if (oldStdDev / proposedStdDev) >= threshold, then do the load balancing. Or rather, if threshold is zero, always load balance, if it is 1.0, load balance if the proposed solution is at least as good, or if it 1.25, then it should be 25% better. If this is left out, the default value is 0. 
+ 
+'''doSpaceCurve''' is optional - it tells the load balancer to try to do a simple space-filling curve, which should give it some optimization. Currently the curve algorithm makes one big assumption about the domain - and that is that it can be identified by a single <patches> section for each level. Therefore, if your domain has multiple boxes or uses AMR regridding, it's probably a good idea to set this to false. If this is left out, the default value is false. 
+ 
+Then run sus as normal but add '''-loadbalancer PLB''' or '''-loadbalancer ParticleLoadBalancer''' to the command line: 
+<pre> 
+sus -mpm disks.ups -loadbalancer PLB 
+</pre> 
+Note that you should have a bit more patches than processors (at least twice as many). 
+
+==== How do I see how much real time it is taking to calculate one simulation second? ====
+
+To see this statistic every timestep, just type the following into your shell: 
+<pre>
+ setenv SCI_DEBUG SimulationTimeStats:+ 
+</pre>
+ 
+If you want to see this statistic by itself and remove the normal stats, type: 
+<pre>
+ setenv SCI_DEBUG SimulationTimeStats:+,SimulationStats:- 
+</pre>
+
+==== Is there a way to match the name of the uda directory with my batch job? ====
+
+Sometimes it is desirable to have the uda match something, like the job id of the job that ran it. To do this, you can pass '''-uda_suffix <name>''' as an arument to sus. On inferno, you can specify -uda_suffix $PBS_JOBID to match the job number (and output file if that's how you save output). 
+ 
+
+==== Can I override the delt of a restart run from what was saved in the checkpoints? ====
+
+Yes. 
+ 
+Do: 
+<pre>
+<override_restart_delt> .00000000000000001 </override_restart_delt> 
+</pre> 
+in the time block on your input.xml file. This will override the very next timestep, and will display a message that it is doing so. It will affect restarts only, so placing it in a ups file won't do anything on the original run, but it will be copied to the input.xml file and will take affect on the restart. 
+ 
+==== Can I make sus output the initialization timestep? ====
+
+Yes. Add 
+<pre>
+<outputInitTimestep/>
+</pre>
+to the DataArchiver block in your ups file. 
+
+==== Outputting data seems to take longer with an increasing number of processors. Is there a way to make this faster? ====
+
+Maybe. If you add this section to your ups file: 
+<pre> 
+ <LoadBalancer> 
+ <outputNthProc>4</outputNthProc> 
+ </LoadBalancer> 
+</pre> 
+it will tell sus to output data every 4th processor instead of every single processor (i.e., procs 1-3 will ship their data to proc 4, 5-7 will ship to proc 8, etc.) So naturally the cost of sending the data via mpi needs to be less the gain achieved by having less processors hitting the file system at the same for this to be beneficial. 
+ 
+The experimental point I have found that is beneficial is 128 procs outputting every 4 seems beneficial (on inferno using raid1). I suppose that for more procs it would also be beneficial. 
+ 
+
+
+==== How do I only run my simulation for x timesteps? ====
+
+2 ways. Either add: 
+<pre>
+ <max_iterations>x</max_iterations> 
+</pre>
+or 
+<pre>
+ <maxTimestep>x</maxTimestep> 
+</pre>
+where x is the number of timesteps. The difference is that max_iterations will run that many timesteps from the start of the simulation, even on restarts. maxTimestep will run to timestep x and quit, even on restarts.  
+
+
+==== How can I remove some variables from an uda? ====
+
+Run your simulation as normal. Then edit the '''<uda-dir>/input.xml''' file and remove the '''save''' labels that you don't want anymore. Then run 
+<pre>
+[mpirun -np #procs] sus -reduce_uda <uda-dir> 
+</pre> 
+Use MPI for big cases that won't fit on one processor. 
+ 
+If you want to compare the new and the old uda to make sure they are the same, then edit the original uda/index.xml and remove the same variables and then do 
+<pre> 
+compare_uda first_uda second_uda. 
+</pre> 
+Note, this probably won't work if your varLabels use BoundaryLayers, which I think only are used in the Examples component directory. 
+ 
+Also note that the resulting uda will be changed slightly from the original uda, but only in that the timesteps in the resulting will be 
+t00001-t&t;number-of-timesteps> instead of the original number, the delt's stored inthe timestep.xml represent the time difference between the output 
+timesteps, and the resulting uda does not have checkpoints or reduction variables. However, if you copy the checkpoints and reductions over, you should be able to restart just fine, and as far as scirun or any other program is concerned it should look exactly the same. 
+
+*[["What| does 'WARNING: Possible extra communication between patches!' mean?"]]
+
+This means that a processor is sending more data to another processor 
+than it needs to, and normally only arises when you have more than one 
+patch per processor. 
+ 
+For example (ASCII art) 
+ 
+----------- 
+{| border=1 class="simple"
+!  
+!  
+|- 
+|  1 
+|  2 
+|- 
+|   
+|   
+|}
+
+----------- 
+{| border=1 class="simple"
+!  
+!  
+|- 
+|  0 
+|  1 
+|- 
+|   
+|   
+|}
+
+----------- 
+ 
+proc 0 needs to send data to proc 1. It needs to send to the patch above it and to the patch to the right. So, in the current way of things, we choose sending one larger message (which constitutes the entire patch here) over sending two smaller messages. Whether this is a good choice or not depends on the message size, network latency, and bandwidth. 
+ 
+This is one of the things we are investigating for a scheduler change. 
+ 
+This message only occurs in taskgraph compilation time, so its frequency is not indicative of the number of total large messages, but perhaps the number of them in one timestep.  
+
+
+==== How do I monitor a single variable through a timestep? ====
+
+Add this to your input file 
+<pre>  
+ <Scheduler> 
+ <VarTracker> 
+ <start_time> 0 </start_time> 
+ <end_time> 1 </end_time> 
+ <start_index> [139, 0, -1] </start_index> 
+ <end_index> [141,2,1] </end_index> 
+ <var label="press_equil_CC" dw="NewDW" /> 
+ <var label="press_CC" dw="NewDW" /> 
+ </VarTracker> 
+ </Scheduler> 
+</pre>  
+If you want to limit the spew and only print a subset of tasks, you can do that by specifying 
+<pre> 
+ <task name="ICE::computeDelPressAndUpdatePressCC" /> 
+</pre>
+in the <VarTracker> section 
+
+ 
+=== Scripts/Utilities ===
+
+==== What is plotStats? ====
+
+plotStats is a small gnuplot script that takes the output from sus, parses  it and plots several simulation metrics as a function of wall clock time. It's  really useful in monitoring the timestep size. 
+  
+Usage:
+<pre> 
+ plotStat <sus output file> <dump postScript File (y/Y), default is no> 
+</pre>  
+
+You must have gnuplot installed. 
+ 
+
+
+==== Is there a utility to get the time step information from an uda? ====
+
+Yes, use 
+<pre>
+ puda -timesteps <uda directory>
+</pre>
+
+=== Subversion ===
+
+==== What is subversion and how do I use it? ====
+
+Subversion is used to manage the source trees of Uintah. Prior to April 15th 2005 we used CVS. 
+ 
+
+==== How do I get Subversion? ====
+
+For the impatient person installing from source (for any OS): 
+<pre> 
+Download subversion-1.1.4.tar.gz 
+tar -zxvf subversion-1.1.4.tar.gz 
+cd subversion-1.1.4 
+mkdir ~/local 
+./configure --with-ssl --prefix=/home/yourname/local 
+make 
+make install (can be installed as a normal non-root user) 
+setenv PATH /home/yourname/local/bin:$PATH 
+</pre> 
+For the impatient person running Redhat Enterprise Linux 3: 
+ 
+Download Jim Guilkey RPM's for RH EL3 posted at: 
+<pre>
+http://www.sci.utah.edu/~guilkey/SUBVERSION/ 
+rpm -ivh *.rpm (must be root to install) 
+</pre> 
+For the inquisitive patient person: 
+ 
+The subversion project homepage is located at http://subversion.tigris.org.  All the files you need to get started using subversion are stored 
+locally on the network. For installers, go to /usr/sci/projects/subversion/<platform> and get the installer for your OS. The README within each folder will have platform specific instructions and caveats. Additionally, the source tarball is located in the src folder, this should compile on all platforms with the standard "configure; make; make install" method. As a third option, precompiled binaries for most platforms are located at 
+/usr/sci/projects/subversion/bin/<platform>. You can just add the appropriate location to your path.
+
+
+==== How do I revert my changes back to reversion 32928? ====
+<pre>
+ cd SCIRun/src 
+ svn merge -r32929:32928 https://gforge.sci.utah.edu/svn/uintah/trunk/src/
+</pre>
+ 
+==== How do I checkout a specific date? ====
+<pre>
+svn checkout --revision "{$year-$month-$day}" https://gforge.sci.utah.edu/svn/uintah/trunk/src SCIRun/src
+</pre>
+
+==== How do I make a branch? ==== 
+<pre>
+cd /Uintah 
+svn copy -m "creating impAMRICE residual Branch" . https://gforge.sci.utah.edu/svn/uintah/branches/uintah-impAMR-residual
+</pre>
+=== Tester ===
+
+==== [["Regression| Tester Documentation"]] ==== 
+
+==== How do I start/restart the regression tester? How do I run the regression tester on my own SCIRun build? ====
+
+See the [["Regression| Tester Documentation" regression tester documentation]] for more information.
+
+To start the regression tester, run /local/csafe/raid1/tester/bin/startTester. 
+ 
+startTester neds at least one argument to run, which is normally -sendmail. 
+
+You can also run startTester -sendmail -use_tree path_to_scirun to run the 
+tests on any tree. 
+
+On inferno, in order to run mpi, we need to go through the batch scheduler, so 
+we can run: 
+<pre>
+qsub /local/csafe/raid1/tester/bin/Regress.pbs 
+</pre> 
+
+To run specific regression tests on your SCIRun tree, see 
+how to run your own tests
+ 
+==== How do I update and compile the current regression tester build? ====
+
+To update the current build, 
+ 
+##cd /local/csafe/raid1/tester/{IRIX64|Linux}/SCIRun.date/src 
+ 
+where you pick either IRIX64 or Linux, and date is the most recent SCIRun 
+build. 
+ 
+  2. cvs update 
+ 
+  3. cd ../{dbg|opt}/build 
+ 
+again, choose between dbg or opt. 
+ 
+  4. gmake -j [numprocs] sus 
+ 
+  5. cd .. (this will take you to the dbg or opt dir 
+ 
+  6. run the do[whatever]tests script, where whatever is ICE, ARCHES, MPM, 
+etc. i.e., 
+ 
+doMPMARCHEStests 
+ 
+  7. If it stops and asks you to remove a directory, do it, and run it 
+again. 
+ 
+  8. Let the owner of the regression tester know if there are any permissions 
+problems 
+
+==== The restart test passes the comparisons, but the normal test fails. I've replaced my gold standards hundreds of time, but it still fails.  What is going on? ====
+
+When your restart test passes but your original tests fail, it is a problem with the restart, probably in the initialization. The reason the restart test passes is because when you replace the gold standard, the uda that gets saved is the uda from the restart. Since something is different between the restart and the original, the original fails, even though the original is more correct. 
+
+==== How can I check on the status of the Regression Tester before I get the email? (Or how can I see if it ran?) ====
+
+Three ways: 
+##Check the website: www.csafe.utah.edu/tester/$OS/SCIRun.$DATE 
+ where $OS is Linux or IRIX64 and date is in the 6-digit format. I.e., 
+ www.csafe.utah.edu/tester/Linux/SCIRun.060305 
+ 
+Linux dir 
+SGI dir 
+ 
+The last test group is the last test completed. So if IMPM-opt is the 
+last thing you see, then it has completed. 
+ 
+  2. Check the RT directories: /usr/csafe/raid2/csafe-tester/$OS/SCIRun.$DATE 
+ where OS and DATE follow the same rules as above. Check the contents of 
+ dbg and opt for directories called *-results (where * is ARCHES, MPM, etc.) 
+ 
+ If there are no results directories in opt, then it's either still in dbg, or 
+ compiling the opt sus. The last results directory in alphabetical order 
+ is the last directory it worked on. 
+ 
+ 3. Check the machine the tester is running on. 
+ For IRIX 
+ ssh muse 
+ For Linux 
+ ssh inferno 
+ qstat -an 
+ Look which nodes csafe-tester is using 
+ ssh to the first one 
+ 
+Then run 
+<pre>
+ ps -fu csafe-tester
+</pre> 
+to see what the RT is currently doing. 
+
+=== Thirdparty ===
+
+==== PETSc vs HYPRE? ====
+
+PETSc does a good job of giving us a suit of preconditioners and linear solvers (it has nonlinear solvers too). However in order to make it more efficient on large scale parallel linear problems, we need multigrid. PETSc do have multigrid but As Steve and Rajesh know, it's a pain since our indexing scheme is different than theirs. And also we have to take care of some other coding stuff (we know cause we tried). I found hypre which has multigrid and some linear solvers, and the advantage is it is using the same indexing so the interface is very easy. This is just another option for users to choose what to use. We are still using PETSc for some of the matrix vector operation. You can say I'm just too lazy to code that up myself. For more info on [http://www.llnl.gov/CASC/hypre hypre] 
+
+=== UCF ===
+
+==== What does this mean? Caught exception: TempX_FC, matl 0, patch/level 0 not found for scrubbing ====
+
+I assume there is a problem with the computes and requires for that variable but could the message be a little more descriptive. I'll change it if someone can describe what's wrong. Answer: It probably means that a variable was declared to be computed but never "put". The old check for that specific problem no longer works. 
+ 
+
+==== Is there a way to synchronize screen output from multiple nodes/processors on the cluster? Otherwise output is unreadable. ====
+
+For shared memory (threads), you can use a mutex to separate output. 
+You would do something like this: 
+<pre>
+extern Mutex cerrLock; // at the top of our .cc file.
+</pre>
+
+In the code where you want output sync'd: 
+<pre>
+cerrLock.lock();
+cerr << "Caught exception: " << e.message() << '\n';
+cerrLock.unlock();
+</pre>
+
+However, this won't work with separate MPI processes. Usually MPI itself separates the output. Sometimes there is a flag (to mpirun) that tells MPI to put the processor number in front of output. 
+
+==== How do patches/levels/grids work together? Data-storage? Data Warehouse? ====
+
+The Patches basically just "know" about themselves how big they are. The levels manage the patches and the grid manages the levels. BUT none of them know anything about the data. The only one who has access to the data is the datawarehouse. (and for that it has vectors for each variable type). It has vectors (or whatever data structure, depending upon the variable) for each variable AND each patch and material. In other words, you have to specify the variable's "label" (it's name essentially), a patch, and a material for each chunk of data you grab from the data archiver. So basically, the data is associated with each patch. This is essentially equivalent, I believe, to having the patch point to the data directly (but not quite as efficient perhaps). I'm not sure all of the reasons for doing it this way, but I can understand it in terms of encapsulation purposes (a patch defines a spatial box that can have data associated with it, not a container of the data itself -- I dunno).  
+ 
+
+Why was this kind of layout chosen; in particular why don't the levels or patches "know" somehow about "their" data (at least in  form of pointers or whatever)?
+
+The data in the UCF can be very transient. The patch (plus material number) is used as a key to index into the data warehouse. However, there can be more than one data warehouse associated with each level/patch. This can include multiple time-steps, multiple iterations over the domain, and so forth. The UCF is quite different than other approaches, and this is one aspect of that. 
+
+==== "Scrubbing the Data Warehouse" ====
+
+For what exactly is the bool parameter init_timestep in 
+<pre> 
+Scheduler::(const ProcessorGroup* pc, bool init_timestep = 0) 
+</pre>
+
+good, and when should I set that to true/false? 
+ 
+Looks like a Wayne thing. It is used to clear the scrub lists in the detailed task graph. You don't clear them out on the initial time step. Not sure why... Wayne can probably fill us in when he gets  back. 
+ 
+Set it to true the very first time you call compile. False after that. 
+ 
+I thought it was a Steve thing. It could have been me -- I don't remember. 
+ 
+Here's the scoop. Any variable that isn't required at the beginning of the next timestep can be scrubbed after it's use in the current timestep is finished. How do you know what is at the beginning of the timestep? Well, we basically just assume for now that the next timestep will have the same taskgroup as the current timestep (at least as far as what is required from the previous timestep). However, the initialization timestep is different. It doesn't require anything from before. It just initializes all of the variables. If we used the same strategy for the initialization timestep, then everything would get scrubbed and you would lose everything you initialized. So, our simple solution, it appears, is just don't scrub anything on the initialization timestep that could possibly be used later.
+
+==== SUS aborts instead of throwing an exception. What's going on? ==== 
+
+When we link sus (due to our '''LD_LIBRARY_PATH''') we link against /usr/sci/local/lib/libgcc_s.so.1. 
+ 
+Looking at this file, it appears (though I'm not 100% certain) that this is a libgcc built for gcc 3.0. If I unset my LD_LIBRARY_PATH, and compile my test program (I haven't tried this with sus yet), it starts catching exceptions. (I assume sus will too.) 
+
+
+==== I am getting assertion failed error message ====
+
+An exception was thrown. 
+<pre>
+Msg: from.d_window != 0 (file: ../../src/Packages/Uintah/Core/Grid/Array3.h, line: 203) 
+Backtrace: An exception was thrown. Msg: from.d_window != 0 (file: ../../src/Packages/Uintah/Core/Grid/Array3.h, line: 203) 
+Backtrace: 0x3ffffccb54: SCIRun::AssertionFailed::AssertionFailed?(const char*,const char*,int) 
+</pre>
+Does anybody know what this means? 
+
+Answer: It is probably from using an array that was not allocated or "got".
+
+==== Has C-SAFE ever made it into the local paper? ====
+
+[http://deseretnews.com/dn/view/0,1249,440014613,00.html Yes]
+
+==== Is there a way to print out the task graph that my input file generates? ====
+
+Yes. 
+ 
+Make sure you're on a linux machine.
+
+Run sus with the -emit-taskgraphs option.
+
+gmake Packages/Uintah/StandAlone/tools/graphview/graphview if you don't have it already. 
+ 
+You need to make sure that you have this variable set: 
+<pre>
+setenv DAVINCIHOME /usr/sci/projects/Uintah/daVinci_V2.1 
+</pre>
+
+and have that same directory in your path. This needs to be run on a linux SCI machine, or you can download davinci and set it up wherever you want.
+
+Run
+<pre> 
+Uintah/StandAlone/tools/graphview/graphview <uda_dir> [-t <timestep>].
+</pre>
+ 
+It will pop open a program called daVinci, which will display your task graph that you can save, print, or edit. 
+ 
+It requires X, so if you don't have your DISPLAY set to something reasonable, it will complain. 
+ 
+
+==== When running timeextract on a large simulation run, my machine comes to a screeching halt. What is going on? ====
+
+If your simulation has many (100s+) timesteps and many (10s+) patches, then when the XML parser (xerces) opens all those files to get information about the simulation, it uses up quite a bit of memory. If all the memory in your machine is in use, it will start swapping and will slow down to a crawl. 
+ 
+To fix this, we have added a flag to the timeextract program. You can use -noxml (or --xml-cache-off). This will turn off the caching of the XML files. The downside of using this option is that timeextract may be slower. 
+ 
+This new ability is made possible by the new API function (turnOffXMLCaching()) added to DataArchive.h. This function can be used by other programs that use the DataArchive if they so desire. 
+ 
+==== What does it mean when I get the following error? ====
+
+I restarted a case that gave me the following error message::
+<pre>
+Parsing file:///p/gf1/spinti/heptane_30cm_251.uda.005/checkpoints/index.xml 17:DataArchive::PatchHashMaps::parseOne:ERROR processor index (-1) is out of bounds [0 , 2].
+</pre>
+
+The DataArchive when it loads data, first takes a guess as to which processor the data is on based on the patch id. However, when it tries to load reduction data, the patch is null, so it assigns a patch id of -1, and naturally, -1 isn't a valid processor number. I thought at one point this warning was suppressed.
+ 
+So you're correct, this is harmless, as it tries again loading the correct data. 
+
+==== What is an example command line for running the MixedScheduler? ====
+<pre>
+mpirun -prefix "%g: " -np 2 sus -mpm -nthreads 4 -loadbalancer SimpleLoadBalancer -scheduler MixedScheduler  inputs/MPM/bigbar.ups
+</pre>
+
+==== What arguments should I use with mpirun? ====
+
+Use '-prefix "%g: "' to get mpi to automatically print out the processor number in front of any output. (I believe this only works on the SGI!)
+
+==== What do we know about the DBL_EPSILON being undefined under linux? ====
+
+Should be in limits.h or float.h. I once found it here: 
+<pre>
+/usr/lib/gcc-lib/i586-mandrake-linux/2.98.3/include/limits.h
+</pre>
+
+==== How is this different from 'could not find specific production for Variable X'? ====
+
+I ask because I'm having this error when I'm trying to get variable X from the DW. I am requiring and getting the variable; that much is certain, and the logic I have is telling me that I am computing it in the previous time step... 
+
+'''Answer''':
+The "could not find production" is an error saying that you have a require that it couldn't find a compute for. The materials always get me with this error - I would double-check those: 
+ 
+computes and requires have optional parameters to specify material subsets, and when you do "scheduler->addTask" it specifies a material set. The materials scheduled then are the "computed" materials intersected with the task's materials and same for requires. I would double-check those.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

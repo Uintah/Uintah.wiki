@@ -1,0 +1,224 @@
+
+'''Last Modified: 11/10/2017'''
+
+[[PageOutline(2-6,,inline)]] 
+----
+
+=== Lassen ===
+
+==== About ====
+
+Lassen is a heterogeneous cluster located at the Livermore Computing Center.
+
+This cluster is equipped with 684 nodes that offer a peak performance of ~20 petaflops.
+
+Lassen nodes consist of two IBM POWER9 processors on the host-side and four NVIDIA GV100 GPUs on the device-side.
+
+Additional information about Lassen can be found [https://hpc.llnl.gov/hardware/platforms/lassen here].
+
+----
+
+==== Development Environment ====
+
+Lassen usage documentation can be found in the [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system Using LC's Sierra Systems Tutorial] and the  [https://lc.llnl.gov/confluence/display/SIERRA/Quickstart+Guide Sierra Quickstart Guide].
+
+Lassen uses the IBM Spectrum LSF for workload management and modules to manage software packages and libraries.
+
+A list of currently loaded modules can be obtained using the '''module list''' command.
+
+A list of available modules can be obtained using the '''module avail''' command.
+
+Modules can be loaded/unloaded using the '''module load <module_name>''' and '''module unload <module_name>''' commands.
+
+Additional information about the software and development environment can be found [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system#software here].
+
+Additional information about LSF job submission can be found [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system#running-jobs here].
+
+----
+
+==== Uintah Installation Example ====
+
+To access Lassen from offsite, log in to another machine inside LLNL and then into Lassen as shown below:
+
+<pre>
+ssh -l <LC_username> pascal.llnl.gov
+ssh lassen.llnl.gov
+</pre>
+
+Once on the login node of Lassen, a GCC-based build environment can be setup as shown below:
+
+<pre>
+module load gcc/4.9.3
+</pre>
+
+----
+
+==== Uintah Configure Lines ====
+
+Below is an example configure line to build Uintah for the POWER9 processors in Lassen:
+
+<pre>
+../src/configure \
+    --with-mpi=$MPI_ROOT \
+    --with-boost=/usr/gapps/uintah/Thirdparty-install/lassen/boost-1.60.0 \
+    --with-hypre=/usr/gapps/uintah/Thirdparty-install/lassen/hypre-2.11.2 \
+    --without-petsc \
+    --enable-arches \
+    --enable-examples \
+    --enable-static \
+    --enable-optimize \
+    --enable-ray-scatter \
+    --disable-sci-malloc \
+    CC=mpigcc \
+    CXX=mpig++ \
+    F77=mpigfortran
+</pre>
+
+Below is an example configure line to build Uintah for the GV100 GPUs in Lassen:
+
+<pre>
+../src/configure \
+    --with-mpi=$MPI_ROOT \
+    --with-boost=/usr/gapps/uintah/Thirdparty-install/lassen/boost-1.60.0 \
+    --with-hypre=/usr/gapps/uintah/Thirdparty-install/lassen/hypre-2.11.2 \
+    --with-cuda=$CUDA_HOME \
+    --without-petsc \
+    --enable-gencode=70 \
+    --enable-arches \
+    --enable-examples \
+    --enable-static \
+    --enable-optimize \
+    --enable-ray-scatter \
+    --disable-sci-malloc \
+    CC=mpigcc \
+    CXX=mpig++ \
+    F77=mpigfortran
+</pre>
+
+Below is an example configure line to build Uintah '''with Kokkos::OpenMP''' for the POWER9 processors in Lassen:
+
+<pre>
+../src/configure \
+    --with-mpi=$MPI_ROOT \
+    --with-boost=/usr/gapps/uintah/Thirdparty-install/lassen/boost-1.60.0 \
+    --with-hypre=/usr/gapps/uintah/Thirdparty-install/lassen/hypre-2.11.2 \
+    --without-petsc \
+    --enable-kokkos \
+    --enable-arches \
+    --enable-examples \
+    --enable-optimize \
+    --enable-ray-scatter \
+    --disable-sci-malloc \
+    CC=cc \
+    CXX=c++ \
+    F77=gfortran
+</pre>
+
+Below is an example configure line to build Uintah '''with Kokkos::CUDA''' for the GV100 GPUs in Lassen:
+
+<pre>
+../src/configure \
+    --with-mpi=$MPI_ROOT \
+    --with-boost=/usr/gapps/uintah/Thirdparty-install/lassen/boost-1.60.0 \
+    --with-hypre=/usr/gapps/uintah/Thirdparty-install/lassen/hypre-2.11.2 \
+    --without-petsc \
+    --with-kokkos=/usr/gapps/uintah/Thirdparty-install/lassen/kokkos-2.7.00-patched/build-cuda \
+    --with-cuda=$CUDA_HOME \
+    --enable-gencode=70 \
+    --enable-arches \
+    --enable-examples \
+    --enable-optimize \
+    --enable-ray-scatter \
+    --disable-sci-malloc \
+    CXXFLAGS='-std=c++11 -DKOKKOS_ENABLE_CUDA_LAMBDA --expt-extended-lambda' \
+    CC=cc \
+    CXX=/usr/gapps/uintah/Thirdparty-install/lassen/kokkos-2.7.00-patched/src/bin/nvcc_wrapper \
+    F77=gfortran
+</pre>
+
+----
+
+==== Running on Lassen ====
+
+Once executables have been created, these can be run on Lassen's compute nodes using LSF.
+
+''NOTE:'' Passphrase-less ssh keys must be set up on Lassen to successfully run with jsrun, instructions for which can be found [https://lc.llnl.gov/confluence/display/SIERRA/Quickstart+Guide#QuickstartGuide-Howtosetuppassphrase-lesskeysonLCmachines here].
+
+Below is an example of a LSF job submission script:
+
+<pre>
+#!/bin/tcsh
+
+#BSUB -nnodes 1   # Number of nodes requested
+#BSUB -W 1        # Job run time (in minutes)
+#BSUB -G guests   # Account (required)
+#BSUB -e err.txt  # File to write stderr to
+#BSUB -o out.txt  # File to write stdout to
+#BSUB -J example  # Job name
+#BSUB -q pdebug   # Queue name
+
+cd <path-to-sus>
+
+# CPU-only run example:
+jsrun -n1 -r1 -a1 -c<#threads> ./sus.host -nthreads <#threads> <ups_input>
+
+# CPU+GPU run example:
+jsrun -n1 -r1 -a1 -g1 -c<#threads> ./sus.gpu -gpu -nthreads <#threads> <ups_input>
+</pre>
+
+Once a script has been prepared, it can be launched from the login node as shown below:
+
+<pre>
+bsub < <job.sh>
+</pre>
+
+Once the job has been submitted, the queue can be monitored as shown below:
+
+<pre>
+bjobs -u <username>
+</pre>
+
+At any time, pending and running jobs can also be removed from the queue as shown below:
+
+<pre>
+bkill <job_ID>
+</pre>
+
+At any time, the status and availability of queues can be queried as shown below:
+
+<pre>
+bqueues
+</pre>
+
+Additional information about running jobs can be found [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system#running-jobs here].
+
+Additional information about batch scripts and using bsub can be found [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system#batch-scripts here].
+
+Additional information about using jsrun and configuring resource sets can be found [https://hpc.llnl.gov/training/tutorials/using-lcs-sierra-system#jsrun-command here].
+
+----
+
+==== Resource Sets ====
+
+Resource sets describe how jobs use node-level resources on Lassen.
+
+Resource sets specify how many tasks, cores, GPUs, etc to use per node.
+
+Below are a number of helpful jsrun options:
+
+<pre>
+-n Number of resource sets requested
+-a Number of MPI processes per resource set
+-c Number of CPU cores per resource set
+-g Number of GPUs per resource set
+</pre>
+
+''NOTE:'' Lassen nodes feature two POWER9 sockets, each with 20 cores and two visible GPUs.
+
+A collection of resource set examples can be found [https://www.olcf.ornl.gov/wp-content/uploads/2018/02/SummitJobLaunch.pdf here].
+
+----
+
+
+
+{{TracNotice|{{PAGENAME}}}}

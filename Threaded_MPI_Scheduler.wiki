@@ -1,0 +1,92 @@
+
+== Using the Uintah Threaded MPI Scheduler ==
+
+<br>
+
+=== Introduction ===
+
+Uintah has evolved to demonstrate both weak and strong scalability up to 768,000 cores on DOE Mira. At ~100K cores, we have shown that with an MPI-only approach, memory use associated with ghost cells and global meta-data becomes a barrier to scalability beyond O(100K) cores. This limitation has been overcome within Uintah through the use of hybrid parallelism, significantly reducing the memory footprint of the code per core by the development of task scheduler that includes a multi-threaded option to take advantage of current multi-core and emerging many-core architectures. This hybrid memory approach (a combination of Pthreads and MPI) has enabled Uintah to demonstrate scalability up to 256K cores on DOE Titan 768k cores on the DOE Mira system.
+
+Originally, Uintah used both dynamic and static schedulers, based solely on MPI, in which data structures were created on each MPI process. Although most of Uintah infrastructure components are carefully designed to be stored in a distributed manner, it is necessary for some data to be stored multiple times, e.g. neighboring patch sets, neighboring tasks and ghost variables. A limitation of pure MPI scheduling is that tasks which are created and executed on the same node cannot share data. The new multi-threaded MPI scheduler described below solves this problem by dynamically assigning tasks to worker threads during execution and share the same infrastructure components between threads. The architecture of the runtime system has been extended to support multi-threaded and GPU execution. Compared to Uintah’s dynamic MPI scheduler, the multi-threaded MPI scheduler has several independent worker threads per MPI process. These all share infrastructure components such as the regridder, the load balancer, the task graph and the data warehouse and all have read and write access to them (via efficient, lock-free data structures). All threads on a node additionally process their own MPI.
+
+<br>
+'''Please see the following papers for further details on Uintah's Unified Threaded MPI Scheduler and it's design and evolution.'''
+<br><br>
+*[raw-attachment:TG11_ThreadedMPISchdeuler.pdf TeraGrid'11 paper]
+
+<pre>
+#html
+<h1 style="text-align: left; color: black">
+ Diagram of the Uintah Unified Scheduler and Runtime System
+</h1>
+</pre>
+
+[[Image(unified-scheduler-runtime-color.png, align=center, border=2, nolink, 700px)]]
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Tested Components ===
+
+There are three components currently tested (below). This number will increase, but for these components, it does work well.
+
+*ICE
+*MPMICE
+*RMCRT
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Setup and Usage ===
+
+==== Prerequisite ====
+<pre>
+#html
+<h4 style="text-align: left; color: black">
+  NOTE: It is a prerequisite that you use a thread-safe build of MPI.  Essentially, your MPI implementation should support '''MPI_THREAD_MULTIPLE''', (i.e., multiple threads executing within the MPI library) 
+</h4>
+</pre>
+
+Using OpenMPI 1.6.5 as an example, this is accomplished by using
+<pre>
+    --enable-mpi-thread-multiple
+</pre>
+in your configure line when building OpenMPI.
+
+<pre>
+#html
+<hr/>
+</pre>
+
+==== Input File Additions ====
+
+You can explicitly declare a usage of the Unified scheduler in the "<Scheduler>" section (see below) in your input file, but it is not necessary. When using "-nthreads" the Unified Scheduler will be automatically invoked. Leaving this section out of the input file is useful in that one can use the same input file for multiple schedulers. '''"small_messages"''' is the option to turn on/off MPI message combination. There is is no "good" value for it. Sometimes MPI message combination works better, sometimes not.
+
+<pre>
+    <Scheduler type="Unified">
+        <small_messages>true</small_messages>
+    </Scheduler>
+</pre>
+
+See '''src/Standalone/inputs/Scaling/ranger''' for examples.
+
+<pre>
+#html
+<hr/>
+</pre>
+
+==== Command Line Arguments ====
+
+You need to declare the number of threads to use at runtime by adding '''"-nthreads <#threads>"''' to the command line when running sus (see below). The number of threads should not exceed the number of cores you have per socket (unless HW threading is available). With <#threads> threads, all "N" threads execute tasks and make their own MPI calls.
+<pre>
+    mpirun -np <#procs> sus -mpi -nthreads 4 input.ups
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

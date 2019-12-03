@@ -1,0 +1,23 @@
+
+== Vectors ==
+
+By default, VisIt reduces the number of vectors plotted (to 400) and this needs to be manually changed to the original number or something greater, only if required. 
+
+This can be accomplished by changing the attributes of the Vector plot. In the image below, the no of vectors has been increased to 2000. 
+
+[[Image(Vectors_number.png)]]
+
+Also if you would like all the vectors to be visible, you would need to switch off both the options, 
+
+*Scale by magnitude
+*Auto scale
+
+under the ''Scale'' tab in the same window.
+
+The image below describes this,
+
+[[Image(Vectors_scale.png)]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

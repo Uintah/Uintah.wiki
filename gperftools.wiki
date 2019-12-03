@@ -1,0 +1,143 @@
+
+== Profiling Uintah Performance with Google Performance Tools (gperftools) ==
+
+=== Introduction ===
+Google Perftools provide a high-performance multi-threaded malloc() implementation and performance analysis tools including:
+*'''[http://gperftools.googlecode.com/svn/trunk/doc/cpuprofile.html cpu-profiler]'''
+*'''heap-profiler'''
+*'''heap-checker'''
+These tools are for use by developers so that they can create more robust applications. Google Performance Tools is distributed under the terms of the BSD License 
+
+
+=== Google Performance Tools Installation ===
+
+Uintah has been equipped with a simple, convenient way to utilize '''gperftools''' via SCI_DEBUG enviroment variables and a single addition to the configure line. There are three parts to using GPERFTOOLS, linking the library into the application (sus), running the code, and analyzing the output. '''The following steps detail these steps.'''
+
+'''NOTE: to visualize gperftools output, it is necessary to install ''kcachegrind'' (this is ''qcachegrind'' on MAC).
+
+==== Debian ====
+'''Gperftools''' package and '''Kcachegrind''' are included in the Debian Linux distribution (Sqeeze and Wheezy). To install gperftools and kcachegrind on Debian, run the following command in a terminal:
+<pre>
+apt-get install google-perftools libgoogle-perftools-dev kcachegrind
+</pre>
+
+==== Kraken (NICS) ====
+Gperftools package is available on Kraken. To load gperftools:
+<pre>
+module load gperftools
+</pre>
+
+==== Updraft (CHPC) ====
+Gperftools 2.0 (and libunwind) is prebuilt and available on Updraft. Make sure to add the following to your Uintah configure line (-g is needed for symbols for Gperftools):
+<pre>
+--with-gperftools=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/Gperftools-Install/2.0/gcc4.1.2
+'--enable-optimize=-O2 -g'
+</pre>
+
+==== Ember (CHPC) ====
+Gperftools 2.0 (and libunwind) is prebuilt and available on Ember. Make sure to add the following to your Uintah configure line (-g is needed for symbols for Gperftools):
+<pre>
+--with-gperftools=/uufs/ember.arches/sys/pkg/uintah/thirdparty-install/gperftools-2.0-install/gcc4.1.2
+'--enable-optimize=-O2 -g'
+</pre>
+
+==== Compile from tarball ====
+Gperftools requires some specific versions (0.99beta is preferred) of libunwind, to install libunwind:
+
+*Download tarball from http://download.savannah.gnu.org/releases/libunwind/libunwind-0.99-beta.tar.gz 
+*Unzip and configure with your installation prefix:
+<pre>
+./configure --prefix=/PATH_OF_LIBUNWIND/
+</pre>
+*Compile and install:
+<pre>
+make; make install
+</pre>
+*If not installed system wide, add '''libunwind''' to your shared library path:
+<pre>
+export LD_LIBRARY_PATH=/PATH_OF_LIBUNWIND/lib:$LD_LIBRARY_PATH
+</pre>
+
+After compiled libunwind, you can now install gperftools:
+
+*Download tarball from http://code.google.com/p/gperftools/downloads/list
+*Unzip and configure with your installation prefix:
+<pre>
+ ./configure --prefix=/PATH_OF_GPERFTOOLS  CPPFLAGS="-I/PATH_OF_LIBUNWIND/include/" LDFLAGS="-L/PATH_OF_LIBUNWIND/lib/ -lunwind"
+</pre>
+*Compile and install; make; make install
+*If not installed system wide, add gperftools lib to your shared library path:
+<pre>
+export LD_LIBRARY_PATH=/PATH_OF_GPERFTOOLS/lib:$LD_LIBRARY_PATH
+</pre>
+
+=== Build Uintah with gperftools Support ===
+Build Uintah with gperftools support:
+*If gperftools is installed as system wide library: simply add '''--with-gperftools''' to your Uintah configure line
+*Or if gperftools is installed in a specific path:  add '''--with-gperftools=/PATH_OF_GPERFTOOLS''' to your Uintah configure line
+
+
+=== CPU Profiling ===
+To turn CPU Profiling on, add '''CPUProfiler''' to your SCI_DEBUG list, for example:
+<pre>
+export SCI_DEBUG="CPUProfiler:+"
+</pre>
+Run or submit '''sus''' jobs as usual.
+'''cpuprof-rank<mpi_rankid>''' file will be generated in working directory (1 per MPI rank) when program successfully shuts down. You  can easily convert the output file to callgrind format and use kcachegrind (highly recommended) to visualize the performance data with '''pprof''' (or '''google-pprof''' on Debian) - '''Note: this example assumes you've run with a single MPI process.'''
+<pre>
+google-pprof --callgrind /PATH_TO_SUS cpuprof-rank0 > cpuprof-rank0.callgrind
+</pre>
+
+Install '''kcachegrind''' (this is '''qcachegrind''' on MAC)
+<pre>
+apt-get install kcachegrind
+</pre>
+
+View with '''kcachegrind'''
+<pre>
+kcachegrind cpuprof-rank0.callgrind
+</pre>
+You can get more detailed information on this subject by visiting http://google-perftools.googlecode.com/svn/trunk/doc/cpuprofile.html.
+
+When viewed in '''kcachegrind''', you should see something like the following:
+
+[[Image(advect2Mat.png)]]
+
+=== Heap Profiling ===
+This facility is used to explore how C++ programs manage memory. This facility can be useful for:
+
+*'''Figuring out what is in the program heap at any given time'''
+*'''Locating memory leaks'''
+*'''Finding places that do a lot of allocation'''
+
+To turn heap profiling on, add '''HeapProfiler''' to your SCI_DEBUG list, for example:
+<pre>
+export SCI_DEBUG="HeapProfiler:+"
+</pre>
+Run or submit '''sus''' jobs as usual.
+'''heapprof-rank<mpi_rankid>.xxxx''' file will be generated in working directory after each timestep or additional 100M has been allocated.
+
+To Analyze the output file by using '''pprof''' (or '''google-pprof''' on Debian), please see Analyzing the Output at http://gperftools.googlecode.com/svn/trunk/doc/heapprofile.html
+
+An important feature of heap profiling is that you can compare memory usage of one timestep to another timestep by using '''--base'''. This is very useful to find non-leak memory usage increasing.
+
+=== Heap Checking ===
+This facility is used specifically '''to detect memory leaks in C++ programs'''
+
+To turn heap checking on, add '''HeapChecker''' to your SCI_DEBUG list and set HEAPCHECK to local, for example:
+<pre>
+export SCI_DEBUG="HeapChecker:+"; export HEAPCHECK="local"
+</pre>
+
+'''You cannot do heap profiling and heap checking at the same time.'''
+
+A memory leak summary report will be printed when sus shutting down. 
+A set of '''heapcheck-rank<mpi_rankid>''' files will be generated in the '''/tmp''' directory.
+
+To Analyze the output file by using '''pprof''' (or '''google-pprof''' on Debian), please see Analyzing the Output at http://gperftools.googlecode.com/svn/trunk/doc/heap_checker.html
+
+'''Please note:''' there is  significant slow down when running with '''heapchecker'''. You will be notified about this at runtime.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

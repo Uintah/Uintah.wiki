@@ -1,0 +1,100 @@
+
+
+== Building VisIt and the Uintah Reader ==
+
+Do you really need to build VisIt ? [[VisitPrebuilt| Prebuilt installations]] are provided for some platforms and already exist on most shared supercomputers.
+
+=== ''Building VisIt'' ===
+
+*[#buildvisit_3.X Building VisIt 3.X]
+*[#buildvisit_questions Questions]
+
+[=#buildvisit_3.X]
+
+This unsupported script may be helpful in building VisIt: http://www.sci.utah.edu/devbuilds/icse/visit/misc/VisIt_install.txt
+
+The following directory structure is suggested for building VisIt:
+
+<pre>
+/myPath/VisIt
+/myPath/VisIt/thirdparty
+/myPath/VisIt/3.X.X
+</pre>
+
+
+Obtain the [https://wci.llnl.gov/codes/visit/source.html "VisIt Source Code"]. Uncompress the src code to give:
+
+<pre>
+/myPath/VisIt/3.X.X/data
+/myPath/VisIt/3.X.X/src
+/myPath/VisIt/3.X.X/test
+</pre>
+
+Set the MPI compiler to be used (must be the same version used to build Uintah):
+
+bash: 
+          <br>'''export PAR_COMPILER=!<tt>which mpic++</tt>'''
+          <br>'''export PAR_COMPILER_CXX=!<tt>which mpicxx</tt>'''
+          <br>'''export PAR_INCLUDE ="-I/usr/lib/openmpi/include/"'''
+
+csh: 
+       <br>'''setenv PAR_COMPILER !<tt>which mpic++</tt>'''
+       <br>'''setenv PAR_COMPILER_CXX !<tt>which mpicxx</tt>'''
+       <br>'''setenv PAR_INCLUDE  "-I/usr/lib/openmpi/include/"'''
+
+Use the build_visit script to download, build, and install the thirdparty libraries required by VisIt. For more details on the build_visit script read the [http://www.visitusers.org/index.php?title=Build_visit_quickstart "quickstart"]
+
+<br>'''cd /mypath/VisIt/thirdparty'''
+
+If you DO NOT have Uintah built use the following: <br>'''/myPath/VisIt/3.X.X/src/tools/dev/scripts/build_visit --console --thirdparty-path /myPath/VisIt/thirdparty --no-visit --parallel --fortran --uintah'''
+
+If you have Uintah built (from the trunk or the 2.6.1 version) use the following: <br>'''/myPath/VisIt/3.X.X/src/tools/dev/scripts/build_visit --console --thirdparty-path /myPath/VisIt/thirdparty --no-visit --parallel --fortran --alt-uintah-dir /myPath/Uintah/myBuild'''
+
+Note: It is assumed that Uintah is built and uses the same MPI version set in PAR_COMPILER. In addition, the following paths are assumed: /myPath/Uintah/myBuild is the parent path to the Uintah libraries and is a sibling to the source code. That is the following is assumed:
+
+<pre>
+/myPath/Unitah
+/myPath/Uintah/myBuild
+/myPath/Uintah/myBuild/lib
+/myPath/Uintah/src
+</pre>
+
+
+Note: To add additional libraries to enable other database readers using the build_visit script read the [http://www.visitusers.org/index.php?title=Build_visit_quickstart "quickstart"].
+
+After the build_visit script finishes it will produce a machine specific cmake file called <your_machine_name>.cmake. This file will be used when making visit. Copy it to the VisIt source config-site directory:
+
+<br>'''mv <your_machine_name>.cmake /myPath/VisIt/3.X.X/src/config-site'''
+
+Go to the VisIt source directory:
+
+<br>'''cd /myPath/VisIt/3.X.X/src'''
+
+Run cmake using the cmake that was built by the build_visit script
+
+<br>'''/myPath/VisIt/thirdparty/cmake/<version>/<OS-gcc_version>bin/cmake .'''
+
+Finially make VisIt
+
+<br>'''make -j 8'''
+
+One can install VisIt or run it directly from the bin directory.
+
+-------------------------------
+
+[=#buildvisit_questions] 
+
+==== Questions? ====
+
+See [[VisitFAQ| the FAQ]]
+
+==== Further Reading ====
+
+The following may also be helpful:
+*[https://wci.llnl.gov/codes/visit/download.html LLNL site]
+*You may have to do a little fishing to find or install other prerequisites, such as [http://www.open-mpi.org/ "OpenMPI"].
+*The [[MolecularRenderer| Molecular Renderer Patch]] '''''(unsupported)'''''
+
+
+
+{{TracNotice|{{PAGENAME}}}}

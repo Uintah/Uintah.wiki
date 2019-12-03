@@ -1,0 +1,78 @@
+
+== Totalview Debugger (On Updraft) ==
+
+=== Overview ===
+
+Totalview is an extremely powerful, commercial debugging tool.  We have access to Totalview on many lab computers and also on the local Updraft cluster.  The instructions below detail information about using Totalview on Updraft.
+
+=== General Info - Updraft ===
+
+In order to use the Totalview debugger on Updraft, a specific MPI library must be used.  Additionally, other tools (PETSc/Hypre) must also be linked against this MPI:
+
+/uufs/chpc.utah.edu/sys/pkg/mpich2/1.2i
+
+To facilitate the use of Totalview, this has already been done for you on Updraft.  The needed libraries are found here:
+
+/uufs/updraft.arches/sys/pkg/scirun_tp/TV
+
+=== Building and Running SUS ===
+
+To build Uintah's "sus" (on Updraft) for use with Totalview, do the following
+(assuming you are using csh/tcsh):
+<pre>
+> source /uufs/arches/sys/pkg/totalview/std/etc/totalview.csh
+> source /uufs/chpc.utah.edu/sys/pkg/mpich2/1.2/etc/mpich2.csh
+> source /uufs/chpc.utah.edu/sys/pkg/intel/ifort/std/bin/ifortvars.csh
+> source /uufs/chpc.utah.edu/sys/pkg/intel/icc/std/bin/iccvars.csh
+</pre>
+Then use this configure line:
+<pre>
+> ../src/configure \
+        --enable-debug \
+        --enable-64bit \
+        \
+        --with-mpi=/uufs/chpc.utah.edu/sys/pkg/mpich2/1.2i \
+        \
+        --with-mkl=/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/mkl \
+        \
+        --with-teem=/uufs/updraft.arches/sys/pkg/scirun_tp/scirun-3p-install/1.25.4/Linux/gcc4-4.1.2-64bit \
+        \
+        --with-hypre=/uufs/updraft.arches/sys/pkg/scirun_tp/TV/Hypre-Install/2.4.0b \
+        --with-petsc=/uufs/updraft.arches/sys/pkg/scirun_tp/TV/Petsc-Install/2.3.3-p15 \
+        \
+        --with-fortran=/uufs/updraft.arches/sys/pkg/scirun_tp/TV/Fortran-Install \
+        \
+        PETSC_ARCH=linux-gnu-c-opt \
+        CC=icc \
+        CXX=icpc \
+        F77=ifort
+</pre>
+Once you finish 'make'ing Uintah, run Totalview (Note, this has been done successfully on the
+front end node, but not yet tried on the back end): <font color="red">(Note, make sure to 'source' the above listed files before running Totalview.)</font>
+<pre>
+> totalview sus
+</pre>
+When totalview comes up, there will be a "Startup Parameters - sus" window.
+
+*Select the "Parallel" tab:
+**Under "Parallel system:", choose MPICH2.
+**Set "Tasks:" to the number of processors you wish to use.  "Nodes:" to 1.
+
+*Select the "Arguments" tab:
+**In the "Command-line arguments:" text field, put -mpi inputs/MPM/disks.ups"
+
+*Press "OK"
+
+*In the Totalview "sus" window, press the "Go" button.
+
+=== Possible Problems and Fixes ===
+
+*"cannot connect to local mpd"
+**In order to run MPI, an MPI daemon must be running (waiting for MPI connections).  On the back end nodes, this is done automatically for you.  However, on the front end, you must do it your self.  So, just run mpd in the background:
+**<tt>> mpd & </tt>
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

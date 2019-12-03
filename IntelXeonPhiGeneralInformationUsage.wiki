@@ -1,0 +1,285 @@
+
+[[PageOutline(2-6,,inline)]] 
+
+----
+
+=== Foreword ===
+
+This page is currently centered around the Intel Xeon Phi product family based on the Knights Corner Intel MIC Architecture. 
+
+This product family corresponds to a PCIe-based device targeting applications appropriate for highly parallel processing.
+
+More detailed introductory-level information on the Intel Xeon Phi can be found [https://software.intel.com/en-us/articles/is-intelr-xeon-phitm-coprocessor-right-for-you here].
+
+----
+
+=== Xeon Phi Memory Architecture ===
+
+The Xeon Phi coprocessor features a four-level memory hierarchy. The breakdown of this hierarchy is as follows below:
+
+*''Vector Registers'': At this level, each physical core features a vector unit consisting of 32 512-bit vector registers and 8 mask registers to allow predicted execution on the vector elements.
+*''L1 Cache'': At this level, each physical core features an 8-way set associative 32 KB L1 data cache and 32 KB L1 instruction cache. 
+*''L2 Cache'': At this level, each physical core features an 8-way set associative 512 KB  L2 cache shared among four hardware threads. Note that at this level, L2 caches are unified and fully coherent between physical cores.
+*''Main Memory'': At this level, each coprocessor features 6 GB, 8GB, or 16 GB of GDDR5 memory.
+
+A more complete description of each level within this hierarchy and the Xeon Phi Core Micro-Architecture as a whole can be found [https://software.intel.com/en-us/articles/intel-xeon-phi-core-micro-architecture here].
+
+----
+
+=== Setting up the Development Environment ===
+
+After installing the desired Intel compilers and tools, one ''must'' source specific script(s) '''on the host''' to establish the proper environment settings and generate the executables necessary to utilize these compilers and tools. 
+
+A good starting place to help determine which script(s) to source is the installation guide for the specific tool suite, compiler, and/or tool that you are looking to use. 
+
+If unable to find this document online, this (and other documentation, examples, scripts, etc) can be found within the specific tool suite, compiler, and/or tool directories found in the default '''/opt/intel/''' installation directory.  
+
+For Intel's Parallel Studio XE 2015 (Cluster Edition) in particular, sourcing of the '''psxevars.sh''' script handles this setup for all included compilers and tools.
+
+<pre>
+source /opt/intel/parallel_studio_xe_2015/psxevars.sh intel64
+</pre>
+
+Furthermore, the primary documentation for Intel's Parallel Studio XE 2015 (Cluster Edition) can be found in the '''/opt/intel/parallel_studio_xe_2015/Documentation/en_US/cluster_edition/''' directory.
+
+----
+
+=== Accessing the Xeon Phi ===
+
+The Xeon Phi coprocessor is accessible via ssh using the '''mic<x>''' hostname, where '''x''' corresponds to the coprocessor index. 
+
+For example, coprocessors in a two coprocessor machine are accessed '''from the host''' via the '''mic0''' and '''mic1''' hostnames.
+
+As such, one can transfer files '''from the host''' to the desired coprocessor, login to that coprocessor, and natively run cross-compiled executables '''on the coprocessor''' as shown below:
+
+<pre>
+scp sus.mic mic0:$HOME
+scp <ups_input> mic0:$HOME
+ssh mic0
+mpirun -np <#processes> ./sus.mic -mpi -nthreads <#threads> <ups_input>
+</pre> 
+
+----
+
+=== Cross-Compilation for the Xeon Phi === 
+
+Before running executables natively on the Xeon Phi, it is necessary to ensure that applications and their associated 3rd party libraries have been cross-compiled '''on the host''' for native execution on the coprocessor.
+
+Using Intel's C/C++/Fortran compilers, the cross compiler is enabled with the '''-mmic''' environment flag.
+
+Below is an example of creating a Linux shared object '''on the host''' for native execution on the Xeon Phi: 
+
+#Compile the source code to generate mycode.o by default.
+
+<pre>
+icc -mmic -c -fpic mycode.c
+icpc -mmic -c -fpic mycode.cpp
+ifort /Qmic  -c -fpic mycode.f90
+</pre>
+
+2. Create library file from object file.
+
+<pre>
+icc -mmic -shared -o mycode.so mycode.o
+icpc -mmic -shared -o mycode.so mycode.o
+ifort /Qmic -shared -o mycode.so mycode.o
+</pre>
+
+3. Compile and link. 
+
+<pre>
+icc -mmic main.c mycode.so
+icpc -mmic main.cpp mycode.so
+ifort /Qmic main.f90 mycode.so
+</pre>
+
+''NOTE 1:'' A more comprehensive guide on the basics of cross-compilation for native execution on the Xeon Phi can be found [https://software.intel.com/en-us/articles/building-a-native-application-for-intel-xeon-phi-coprocessors here].
+
+''NOTE 2:'' A collection of Intel and third party libraries and tools currently supporting the Intel Xeon Phi can be found [https://software.intel.com/en-us/articles/intel-and-third-party-tools-and-libraries-available-with-support-for-intelr-xeon-phitm here].
+
+==== Uintah-Specific Examples ====
+
+Below is a collection of Uintah-specific cross-compilation examples for select machines:
+
+*[[Stampede#UintahInstallationExample| Stampede]] (TACC - XSEDE Resource)
+*[[IPCC_KNC#UintahInstallationExample| Titan4]] (SCI - U of U)
+
+----
+
+=== Xeon Phi-specific Environment Variables for Intel MPI ===
+
+A listing of coprocessor-specific environment variables for Intel MPI can be found [https://software.intel.com/en-us/node/528798 here].
+
+When using Intel MPI on the Xeon Phi, one ''must'' explicitly enable the '''I_MPI_MIC''' environment variable. 
+
+This variable enables coprocessor recognition and sets additional environment variables to coprocessor-specific values (e.g. uses an alternative scalable shared memory mechanism for the MIC architecture). 
+
+----
+
+=== Process and Thread Affinity ===
+
+Each physical core within the Xeon Phi features 4 hardware threads. However, a hardware thread within a physical core '''cannot''' issue instructions back-to-back. For this reason, at least 2 hardware threads must be running at all times within a given physical core to reach full utilization of the execution unit. More detailed information about this can be found in the '''Core Pipeline Stages''' section [https://software.intel.com/en-us/articles/intel-xeon-phi-core-micro-architecture here].
+
+''NOTE 1:'' Logical core 0 is ''reserved'' for the Xeon Phi operating system. This logical core resides in the physical core including the 3 last-most logical cores (241-243 in the case of the 61-core Xeon Phi). This physical core is also ''reserved'' for the offload daemon when offloading execution from the host to the Xeon Phi.
+
+''NOTE 2:'' When using OpenMP's '''KMP_AFFINITY''' environment variable to specify thread affinity, the last-most physical core is ''excluded'' from the affinity map when when offloading execution from the host to the Xeon Phi. More detailed information about this can be found [https://software.intel.com/en-us/articles/best-known-methods-for-using-openmp-on-intel-many-integrated-core-intel-mic-architecture here]. 
+
+Considering the above, one may wish to experiment with process and thread affinity (e.g. to determine optimal thread count/placement for a given application with attention to the handling of the last-most physical core).
+
+==== Process-Level Pinning with Intel MPI ====
+
+At the process level, Intel MPI provides the '''I_MPI_DOMAIN''' environment variable to allow a user to specify where a process is pinned. This allows one to restrict which cores are available to threads used by a given process. Detailed information regarding this environment variable can be found [https://software.intel.com/en-us/node/528816 here].
+
+To specify an explicit shape, a user utilizes the format '''I_MPI_PIN_DOMAIN=<size>''', where '''<size>''' defines the number of logical cores in each domain. 
+
+Below is an example that restricts threads used by rank 0 to running anywhere on logical cores 1 through 60, threads used by rank 1 to running anywhere on logical cores 61 through 120, threads used by rank 2 to running anywhere on logical cores 121 to 180, and threads used by rank 3 to running anywhere on logical cores 181 to 240 when executing natively '''on the coprocessor''' with 4 MPI processes:
+
+<pre>
+export I_MPI_MIC=enable
+export I_MPI_DEBUG=5
+export I_MPI_PIN_DOMAIN=60
+mpirun -np 4 ./sus.mic -mpi -nthreads <#threads> <ups_input> 
+</pre>
+
+In the above example, the '''I_MPI_DEBUG''' environment variable is utilized to verify that processes are pinned as desired. Below is an example of the resulting output when executing natively on the Xeon Phi with 4 MPI processes:
+ 
+<pre>
+[0] MPI startup(): Rank    Pid      Node name                 Pin cpu
+[0] MPI startup(): 0       19268    titan4-mic0.sci.utah.edu  {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+                                                               16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,
+                                                               31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,
+                                                               46,47,48,49,50,51,52,53,54,55,56,57,58,59,60}
+[0] MPI startup(): 1       19269    titan4-mic0.sci.utah.edu  {61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,
+                                                               76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,
+                                                               91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,
+                                                               106,107,108,109,110,111,112,113,114,115,116,117,118,119,120}
+[0] MPI startup(): 2       19270    titan4-mic0.sci.utah.edu  {121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,
+                                                               136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,
+                                                               151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,
+                                                               166,167,168,169,170,171,172,173,174,175,176,177,178,179,180}
+[0] MPI startup(): 3       19271    titan4-mic0.sci.utah.edu  {181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,
+                                                               196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,
+                                                               211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,
+                                                               226,227,228,229,230,231,232,233,234,235,236,237,238,239,240}
+[0] MPI startup(): I_MPI_DEBUG=5
+[0] MPI startup(): I_MPI_MIC=1
+[0] MPI startup(): I_MPI_PIN_MAPPING=4:0 1,1 61,2 121,3 181
+</pre>
+
+==== Thread-Level Pinning with OpenMP and PThreads ====
+
+For users interested in more fine-grained control over thread placement, both OpenMP and PThreads have offerings facilitating such control. 
+
+When using OpenMP, thread placement is accomplished using either the '''KMP_AFFINITY''' or the '''KMP_PLACE_THREADS''' environment flags. Use of these flags is well-documented [https://software.intel.com/articles/openmp-thread-affinity-control here], [https://software.intel.com/en-us/node/528819 here], and [https://software.intel.com/en-us/articles/best-known-methods-for-using-openmp-on-intel-many-integrated-core-intel-mic-architecture here]. 
+
+When using PThreads, thread placement can be accomplished using the '''sched_setaffinity()''' function. The most important parameter passed with this function is the mask used to define which cores a given thread can run on (more on this in the next section). Detailed information regarding this function can be found [http://man7.org/linux/man-pages/man2/sched_setaffinity.2.html here].
+
+Within Uintah, '''Thread::set_affinity(int cpu)''' has been implemented to allow a user to more easily specify where a thread is pinned as shown below:
+
+<pre>
+Thread::self()->set_affinity(1);
+</pre>
+
+''NOTE 1:'' Specifying thread affinity as shown above '''overrides''' core restrictions specified when pinning MPI processes.
+
+''NOTE 2:'' The mask defined when using '''sched_setaffinity()''' to place a given thread also applies to subsequently launched threads ''unless'' explicitly specified otherwise.
+
+==== Selective Pinning with PThreads ====
+
+For users interested in even further control over thread placement (e.g. binding main/control threads but not others), it is critical to pay attention to the mask passed with '''sched_setaffinity()'''.
+
+Below are the functions found within '''sched.h''' that are required to bind a thread whose ID is '''pid''' to core '''cpu''':
+
+<pre>
+cpu_set_t mask;
+unsigned int len = sizeof(mask);
+CPU_ZERO(&mask);
+CPU_SET(cpu,&mask);
+sched_setaffinity(pid, len, &mask);
+</pre>
+
+In the above, the resulting mask has ''only'' the bit corresponding to '''cpu''' set. As such, this thread is only allowed to run on the corresponding core.
+
+To enable a thread to run on any core ''within a subset'' of the available cores, a user need only modify the above code to use '''CPU_SET()''' to set the bits corresponding to the additionally desired cores.
+
+Below is an example of allowing a thread to run on ''any'' core between 1 and '''nthreads''' which corresponds to the core reserved for the lastmost thread (e.g. a main/control thread).
+
+<pre>
+cpu_set_t mask;
+unsigned int len = sizeof(mask);
+CPU_ZERO(&mask);
+for (int i = 1; i < nthreads; i++) {
+  CPU_SET(i,&mask);
+}
+sched_setaffinity(pid, len, &mask);
+</pre>
+
+----
+
+=== Useful Tools ===
+
+'''advixe-gui''' is utilized to launch the GUI version of the Intel Advisor XE threading design and prototyping tool. This tool targets modeling scalability and threading error prediction. Intel Advisor XE 2016 introduces a Vectorization Advisor to help identify vectorization opportunities. 
+
+<pre>
+host$ advixe-gui
+</pre>
+
+'''amplxe-gui''' is utilized to launch the GUI version of the Intel VTune Amplifier profiling tool. This tool features a variety of profiling tools allowing a user to explore hotspots, threading, bandwidth usage, etc.
+
+<pre>
+host$ amplxe-gui
+</pre>
+
+'''micctrl''' is utilized to control the Xeon Phi and provide status information. Example usages are shown below.
+
+<pre>
+host$ micctrl -b mic0  # Boot mic0
+host$ micctrl -r mic0  # Reset mic0
+host$ micctrl -S mic0  # Shut down mic0
+host$ micctrl -R mic0  # Reboot mic0
+host$ micctrl -s       # Display the status of each Xeon Phi coprocessor
+</pre>
+
+'''micinfo''' is utilized to display information about the host and coprocessor system configuration.
+
+<pre>
+host$ micinfo
+</pre>
+
+'''micsmc''' is utilized to launch the System Management and Configuration utility. This tools allows a user to monitor individual physical core usage, power usage, memory usage, core temperature, etc.
+
+<pre>
+host$ micsmc
+</pre>
+
+----
+
+=== Further Reading ===
+
+==== Starting Points ====
+
+*[https://software.intel.com/sites/default/files/article/330164/an-overview-of-programming-for-intel-xeon-processors-and-intel-xeon-phi-coprocessors_1.pdf An Overview of Programming for Intel Xeon Processors and Intel Xeon Phi Coprocessors]
+*[http://www.prace-ri.eu/best-practice-guide-intel-xeon-phi-html/ Best Practice Guide - Intel Xeon Phi]
+*[https://software.intel.com/en-us/articles/intel-xeon-phi-coprocessor-developers-quick-start-guide Intel Xeon Phi Coprocessor Developer's Quick Start Guide]
+*[https://software.intel.com/en-us/articles/is-intelr-xeon-phitm-coprocessor-right-for-you Is the Intel Xeon Phi Right for You?]
+*[https://software.intel.com/en-us/articles/programming-and-compiling-for-intel-many-integrated-core-architecture Programming and Compiling for Intel Many Integrated Core Architecture]
+*[https://software.intel.com/en-us/articles/resource-guide-for-people-investigating-the-intel-xeon-phi-coprocessor Resource Guide for People Investigating the Intel Xeon Phi Coprocessor]
+
+==== Advanced Topics ====
+
+*[https://software.intel.com/en-us/articles/advanced-optimizations-for-intel-mic-architecture Advanced Optimization for Intel MIC Architecture]
+*[https://software.intel.com/en-us/articles/best-known-methods-for-using-openmp-on-intel-many-integrated-core-intel-mic-architecture Best Known Methods for Using OpenMP on Intel MIC Architecture]
+*[https://software.intel.com/en-us/articles/building-a-native-application-for-intel-xeon-phi-coprocessors Building a Native Application for Intel Xeon Phi Coprocessors]
+*[https://software.intel.com/sites/default/files/article/373907/intel-r-xeon-phi-tm-cluster-configuration_1.pdf Configuring Intel Xeon Phi Coprocessors Inside a Cluster]
+*[https://software.intel.com/en-us/articles/intel-and-third-party-tools-and-libraries-available-with-support-for-intelr-xeon-phitm Intel and Third Party Tools and Libraries Available with Support for the Intel Xeon Phi Coprocessor]
+*[https://software.intel.com/en-us/articles/mpi-and-process-pinning-on-xeon-phi Intel MPI Library and Process Pinning on Xeon Phi]
+*[https://software.intel.com/en-us/articles/intel-xeon-phi-coprocessor-vector-microarchitecture Intel Xeon Phi Coprocessor Vector Microarchitecture]
+*[https://software.intel.com/en-us/articles/intel-xeon-phi-core-micro-architecture Intel Xeon Phi Core Micro-architecture]
+*[https://software.intel.com/en-us/articles/memory-management-for-optimal-performance-on-intel-xeon-phi-coprocessor-alignment-and?language=ru Memory Management for Optimal Performance on Intel Xeon Phi Coprocessor: Alignment and Prefecthing]
+*[https://software.intel.com/en-us/articles/optimization-and-performance-tuning-for-intel-xeon-phi-coprocessors-part-1-optimization Optimization and Performance Tuning for Intel Xeon Phi Coprocessors - Part 1: Optimization Essentials]
+*[https://software.intel.com/articles/openmp-thread-affinity-control OpenMP Thread Affinity Control]
+*[https://software.intel.com/sites/default/files/article/373934/system-administration-for-the-intel-xeon-phi-coprocessor.pdf System Administration for the Intel Xeon Phi]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

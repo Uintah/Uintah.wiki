@@ -1,0 +1,76 @@
+
+=== Franklin ===
+
+http://www.nersc.gov
+
+Franklin is a Cray XT4 supercomputer at LBNL (NERSC).
+
+==== Franklin Help Line ====
+
+Franklin help line: 510-486-8611, 800-666-3772 (choose #3) 
+
+==== Support Libraries ====
+
+==== MPI/PETSc/etc ====
+Franklin uses cross compilers (CC, cc, ftn) (to link in and #include correctly all the necessary files for 3rd party libraries) and thus causes some problems with the Uintah 'configure' script.  Use the following instructions to work around these issues...
+
+To load the needed system libraries, the following modules commands are needed:  (Note, you most likely want to run these commands in your log-in scripts so that they happen automatically every time you log in.
+<pre>
+module unload PrgEnv-pgi/2.2.48B
+module load PrgEnv-gnu/2.2.48B
+module load hypre
+module load petsc
+module load libxml2
+module load hdf5
+
+# If you want to enable VisIt:
+module load cmake/2.8.2
+module load visit/2.1.1
+</pre>
+
+*You can use the command 'module list' to verify that these have been loaded/unloaded correctly.
+
+==== TabProps ====
+
+Follow the normal TabProps installation instructions, but make sure to set CXX to CC, and CC to cc (the Franklin cross compilers) before running CMake.
+
+==== Building ====
+
+*Checkout Uintah through SVN as usual.
+
+*NOTE: VisIt has the infinite loop CMake problem currently...
+
+==== configure/make ====
+
+Make sure you have 'configure' version 46564 or greater.
+
+<pre>
+../src/configure \
+        \
+        --enable-static="full"                  \
+        \
+        --with-libxml2="built-in"               \
+        --with-petsc="built-in"                 \
+        \
+        --enable-optimize                       \
+        --enable-64bit                          \
+        \
+        --with-tabprops=/PATH/TO/TabProps-install \
+        --with-hdf5=/opt/cray/hdf5/1.8.5.0/hdf5-gnu \
+        \
+        --with-visit=/usr/common/graphics/visit \
+        \
+        F77=ftn         \
+        CC=cc           \
+        CXX=CC          \
+        \
+        --with-mpi=$MPICH_DIR
+
+
+make -j4
+
+</pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

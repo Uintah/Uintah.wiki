@@ -1,0 +1,35 @@
+
+== PIDX ==
+
+PIDX will soon be the default data format (and I/O library).
+
+=== Installation Instructions ===
+
+
+<pre>
+*git clone https://github.com/sci-visus/PIDX.git
+*cd PIDX
+*mkdir build
+*mkdir PIDX_install
+*cd build
+*cmake -DPIDX_BUILD_PROFILE=FALSE -DCMAKE_INSTALL_PREFIX=../PIDX_install -DPIDX_BUILD_TUTORIAL=FALSE -DBUILD_SHARED_LIBS=true ../
+**Might need to add: CMAKE_C_COMPILER and CMAKE_CXX_COMPILER flags
+*make
+*make install
+</pre>
+
+
+This will install PIDX in a folder ./PIDX/PIDX_install 
+
+=== Updating PIDX ===
+
+*git checkout -f
+*git checkout master
+*git pull origin master
+
+This will update PIDX (and overwrite any local changes).
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

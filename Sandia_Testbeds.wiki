@@ -1,0 +1,141 @@
+
+=== Open HPC Network ===
+
+ Shannon:: Intel dual-socket Sandy Bridge processors with two NVIDIA Kepler K20X GPU accelerators per node, interconnect is Mellanox InfiniBand
+
+  Login: shannon.sandia.gov
+
+  Currently does not support MPI_THREAD_MULTIPLE.
+
+  Setup Environment (Host)
+  <pre>
+  #load gcc compilers and mpi
+  module load openmpi/1.6.4/gnu/4.7.2
+
+  export SCI_MAKE_BE_QUITE=true
+  </pre>
+ 
+  Configure Optimized
+  <pre>
+  cd /path/to/optimize/build/directory
+  /path/to/Uintah/src/configure \
+    --enable-ice_sm \
+    --enable-miniaero \
+    --enable-optimize \
+    --enable-64bit \
+    --enable-static \
+    --enable-assertion-level=0 \
+    CXX=mpic++ \
+    CC=mpicc \
+    F77=mpif77
+  </pre>
+
+  Configure Debug
+  <pre>
+  cd /path/to/debug/build/directory
+  /path/to/Uintah/src/configure \
+    --enable-ice_sm \
+    --enable-miniaero \
+    --enable-debug \
+    --enable-64bit \
+    --enable-static \
+    --enable-assertion-level=3 \
+    CXX=mpic++ \
+    CC=mpicc \
+    F77=mpif77
+  </pre>
+
+  Get interactive nodes
+  <pre>
+  # get interactive nodes
+  salloc --ntasks=N --ntasks-per-node=n
+
+  # load modules for mpi and gcc
+  module load openmpi/1.6.4/gnu/4.7.2
+
+  # for some reason the /usr/lib64 libraries are listed before the gcc libraries even after a module load
+  export LD_LIBRARY_PATH=/home/projects/openmpi/1.6.4/gnu/4.7.2/lib:/home/projects/gcc/4.7.2/lib64:/home/projects/gcc/4.7.2/lib:$LD_LIBRARY_PATH
+  </pre>
+
+  Simple run on interactive nodes
+  <pre>
+  mpirun -np N ./StandAlone/sus -mpi StandAlone/inputs/ICE_sm/advect.ups
+  </pre>
+
+
+ Compton:: Intel dual-socket Sandy Bridge processors with two Intel Xeon Phi co-processor cards per node, interconnect is Mellanox InfiniBand
+
+  Login: compton.sandia.gov
+
+  Setup Environment (Host)
+  <pre>
+  module load intel/compiler/15.0.090
+  module load intelmpi/intel64/4.1.1.036
+
+  export SCI_MAKE_BE_QUITE=true
+  </pre>
+ 
+  Configure Optimized (Host)
+  <pre>
+  cd /path/to/optimize/build/directory
+  /path/to/Uintah/src/configure \
+    --enable-ice_sm \
+    --enable-miniaero \
+    --enable-optimize='-mkl=parallel -mt_mpi -O3' \
+    --enable-64bit \
+    --enable-static \
+    --enable-assertion-level=0 \
+    CXX=mpiicpc \
+    CC=mpiicc \
+    F77=mpifort
+  </pre>
+
+  Configure Debug (Host)
+  <pre>
+  cd /path/to/debug/build/directory
+  /path/to/Uintah/src/configure \
+    --enable-ice_sm \
+    --enable-miniaero \
+    --enable-debug='-mkl=parallel -mt_mpi -g -O0' \
+    --enable-64bit \
+    --enable-static \
+    --enable-assertion-level=3 \
+    CXX=mpiicpc \
+    CC=mpiicc \
+    F77=mpifort
+  </pre>
+
+  Get interactive nodes
+  <pre>
+  # get interactive nodes
+  salloc --ntasks=N --ntasks-per-node=n
+  </pre>
+
+  Simple Host run on interactive nodes
+  <pre>
+  mpirun -np N ./StandAlone/sus -mpi -nthreads n StandAlone/inputs/ICE_sm/advect.ups
+  </pre>
+
+ Volta:: Cray XC30 dual socket Intel Ivy Bridge processors, interconnect is Cray Aries (Dragon Fly)
+            (Power monitoring)
+ <pre>
+  module unload PrgEnv-pgi
+  module load PrgEnv-gnu
+  export MPICH_MAX_THREAD_SAFETY=multiple
+
+  cd /path/to/optimize/build/directory
+  /path/to/Uintah/src/configure \
+    --enable-ice_sm \
+    --enable-miniaero \
+    --enable-optimize='-O2' \
+    --enable-64bit \
+    --enable-static \
+    --enable-assertion-level=0 \
+    --without_fortran \
+    CXX=CC \
+    CC=cc
+  </pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

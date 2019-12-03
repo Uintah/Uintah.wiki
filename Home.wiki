@@ -1,0 +1,50 @@
+
+== Welcome to Uintah ==
+
+Uintah is a set of software components and libraries that facilitate the solution of partial differential equations on structured adaptive mesh refinement grids using hundreds to thousands of processors.  Uintah is the product of a ten year partnership with the Department of Energy's [http://www.llnl.gov/asc ASC] program through the University of Utah's Center for the Simulation of Accidental Fires and Explosions [http://www.csafe.utah.edu (C-SAFE)].
+
+
+Enjoy! <br>
+''The Uintah Team''
+
+== Starting Points ==
+ 
+*[[FAQ]] Frequently Asked Questions
+*[[Documentation| Documentation]]
+*[[MailingLists| Uintah Mailing Lists]]
+*[[License| License]]
+*[[MachineSpecificInfo| Machine Specific Information]]
+*[[RegressionTesting| Regression Testing]] 
+*[[Visualization| Visualization Tools]]
+*[[DataAnalysis| Data Analysis]]
+*[[Tools| Tools]]
+*[[MacInstructions| Mac Instructions]]
+*[[HistoricalPages| Historical Pages]] (Archived but out of date information)
+
+*Lawrence Livermore National Lab (LLNL)
+**[[FAQ#LLNL| LLNL Access]]
+ 
+
+== Download Now ==
+
+Download Uintah v2.1.0 as well previous releases:
+*[http://www.sci.utah.edu/uintah-survey.html Uintah Release Downloads]
+
+'''Note''':  Version 2.1.0 is compatible with any VisIT version 2.12.X, including VisIT 2.12.2.
+
+</pre>
+
+We encourage you to sign up for our [[MailingLists| Uintah Mailing Lists]] and send a brief message to the '''uintah-users@gforge.sci.utah.edu''' letting us know how you are using Uintah.  In addition, we encourage you to ask questions on either mailing list, '''uintah-users and uintah-developer''', if you have any problems or questions using Uintah.
+ 
+
+
+== Check Out from SVN ==
+
+The latest version of Uintah can also be checked out from SCI's GForge page using the command:
+<pre>
+svn co https://gforge.sci.utah.edu/svn/uintah/trunk  uintah
+</pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

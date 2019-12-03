@@ -1,0 +1,67 @@
+
+== Overview ==
+
+VisIt can help you explore your data and calculations. This is a summary of how you might utilize VisIt to view the results of computations created with Uintah/Wasatch.
+
+#Run some simulation using '''sus''' which eventually produces a '''.uda''' file as its result.
+#View the result using VisIt running from your local machine, from a remote server, or a combination of both.
+
+These pages explain how to get started using VisIt. There are three ways to run VisIt: locally, remotely, or a combination of local and remote execution.
+
+=== Local Execution ===
+
+You can use a local build to visualize data that has been created on or copied to your local machine.
+
+#Install a suitable version of VisIt on your local machine: [[VisitPrebuilt| VisIt Installation]].
+#Run visit from the command line: '''<path_to_your_visit>/bin/visit'''
+
+=== Local/Remote Hybrid ===
+
+This option presents the best of both worlds: speedy local execution with unwieldy data remaining on the server. It also facilitates server-side parallel rendering using [[VisitFAQ#SLIVR_Raycasting| SLIVR Raycasting]].
+
+#Install a suitable version of VisIt on your local machine: [[VisitPrebuilt| VisIt Installation]] (''no need to build the Uintah plugin'').
+#Copy the pertinent host profile for the remote server into your ~/.visit/hosts directory. [[VisitServers| Server Host Profiles.]]
+#Run visit from the command line: '''<path_to_your_visit>/bin/visit'''.
+#File->Open->Select the remote host and enter user credentials when prompted. This will list the directory on the remote machine.
+#Locate the file you want to open and then select the number of processors, nodes, and the account (bank) from which your compute time will be deducted.
+
+
+==== ash.chpc.utah.edu ====
+
+Installation directory: '''/uufs/ash.peaks/sys/pkg/VisIt/Install/gcc'''
+
+For VisIt on ash there is an issue with the system version of libxml2 (2.7.6) that causes a crash in the Uintah reader. As such, version 2.9.1 of libxml2 must be used. On ash edit your .tcshrc file and add the following to the Ash specific initializations. One should have something like this which sets the required MPI executable and library paths as well as the libxml2 path:
+
+<pre>
+#---------------------------------------------------------------------
+# Do Ash specific initializations
+    else if ( $UUFSCELL == "ash.peaks") then
+      module load mvapich2 libxml2
+</pre>
+
+
+==== ember.chpc.utah.edu ====
+
+Installation directory: '''/uufs/ember.arches/sys/pkg/VisIt/Install/gcc'''
+
+For VisIt on ember there is an issue with the system version of libxml2 (2.7.6) that causes a crash in the Uintah reader. As such, version 2.9.1 of libxml2 must be used. On ember edit your .tcshrc file and add the following to the Ember specific initializations. One should have something like this which sets the required MPI executable and library paths as well as the libxml2 path:
+
+<pre>
+#---------------------------------------------------------------------
+# Do Ember specific initializations
+    else if ( $UUFSCELL == "ember.arches") then
+      module load mvapich2 libxml2 
+</pre>
+
+
+Because the above modifies the library path for all executables one should also reconfigure their local Uintah build on ash to use the 2.9.1 version as well.
+
+<pre>
+  --with-libxml2=/uufs/chpc.utah.edu/sys/pkg/libxml2/2.9.1
+</pre>
+
+Otherwise, there might be a side affect of compiling/linking using the system version  of libxml2 (2.7.6) and running with the 2.9.1 version of libxml2.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

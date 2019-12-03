@@ -1,0 +1,36 @@
+
+=== Getting the Code (SVN) ===
+
+==== GForge ====
+
+The Uintah code base is stored in an Subversion (SVN) repository on gforge.sci.utah.edu.  Anonymous check out is supported; however, to commit code back to the repository you must have a SCI account and password.  Additionally, once your SCI account has been created, you must log into https://gforge.sci.utah.edu.  Once you have logged into this web site, send an email to csafe-homebrew at sci dot utah dot edu requesting that you be added to the Uintah project.  Until you are added to the project, any attempt to commit code will be met with hard to understand permission errors.
+
+Your gforge password is linked to your SCI password.
+
+==== Getting the Code ====
+
+To check out the code from the repository, use the following:
+
+<pre>
+> svn checkout https://gforge.sci.utah.edu/svn/uintah/trunk/src Uintah/src
+</pre>
+
+This will create a <b>Uintah/</b> directory inside of whatever directory you are currently in.  Cd into the Uintah directory, and create a binary directory.  (The name of the binary directory can be anything, but is usually a combination of the OS-#bits-optimized/debug.)  Cd into the binary directory and run the configure script.
+
+<pre>
+> cd Uintah
+> ls
+src
+> mkdir linux32opt # the binary directory
+> cd linux32opt
+> ../src/configure ...
+</pre>
+
+Common configure lines are found [[Configure]].
+
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

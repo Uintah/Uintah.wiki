@@ -1,0 +1,276 @@
+
+== Particle Visualization on Longhorn ==
+
+This Guide will go over Particle Visualization on Longhorn.  To quickly get started rendering particle data on Longhorn the easiest route is to follow Sections 1.1 to connect to Longhorn and Section 2 to use molecule rendering.  Section 1.3 goes over a Client/Server mode which provides a better experience for repeated use when only VisIt is needed and there is no need to run other things on Longhorn.  You should not need to build VisIt or Uintah on Longhorn, however the steps are presented here as they present several custom steps for future reference.
+
+Longhorn is a 256 node GPU cluster at TACC with 2048 compute cores, 14.5TB of memory and 512 Quadroplex GPUs with a QDR InfiniBand interconnect.  Each node has 8 Intel Nehalem cores and 2 NVIDIA Quadro FX 5800 GPUs.  
+
+Detailed information and login information can be found here: http://services.tacc.utexas.edu/index.php/longhorn-user-guide.
+
+Data should be stored in ${SCRATCH} as user space is very limited.  Note that scratch space is subject to deletion but this is not done very frequently and only for files with old timestamps.  Using the files or touching them should keep them from being deleted.
+
+----
+=== 1 Accessing Longhorn ===
+----
+
+VNC is a graphic interface to a remote machine.  Unlike X forwarding rendering is done on the remote machine and an image is sent back.  There are two main ways of accessing Longhorn through VNC: through their web portal and by using a local VNC client.  Another option is Client/Server mode which uses a similar implementation as VNC but only for the rendered image while the GUI is run locally.
+
+----
+  === 1.1 Accessing Longhorn Through a Web Portal VNC Session ===
+----
+
+
+Go to https://portal.longhorn.tacc.utexas.edu/ and login with your username and password if you are not already logged in.  Under the jobs tab push the "Start" button.  You can select multiple nodes to get faster render rates.  
+For larger files be sure to use multiple rendering nodes.  This will
+start a VNC session which you can access under the rendering tab and you
+now have a visual session on longhorn.  
+
+----
+  === 1.2 Accessing Longhorn Through a VNC Session using a local client ===
+----
+
+To launch an interactive session to use with a VNC client SSH into
+longhorn.tacc.utexas.edu and submit an interactive session through qsub
+which you can then use a VNC client to access.  A basic example is provided below, for detailed instructions see
+http://services.tacc.utexas.edu/index.php/longhorn-user-guide.
+
+To submit a job on longhorn:  
+
+<pre>
+qsub -N myjob /share/sge6.2/default/pe_scripts/job.vnc
+</pre>
+
+when the job launches ~/myjob.out will be written.  
+If this is the first time submitting a job with this name run:
+<pre>
+touch ~/myjob.out
+</pre>
+then run tail to get the port xxxxx.
+<pre>
+tail -f ~/myjob.out
+</pre>
+
+To map the ports on your '''local machine''' run:
+<pre>
+ssh -f -N -L xxxxx:longhorn.tacc.utexas.edu:xxxxx < username >@longhorn.tacc.utexas.edu
+</pre>
+
+On your '''local machine''' launch a VNC client and connect to localhost:xxxxx.
+
+
+----
+  === 1.3 Accessing Longhorn in Client/Server Mode ===
+----
+
+Client/Server mode in VisIt launches a GUI on your local machine but does data processing and potentially rendering on the remote machine which they refer to as Scalable Rendering.  
+
+You'll need to have VisIt 2.2.x installed on your local machine for the current default version of VisIt or the latest svn version of VisIt 2.3.x to use a custom version of VisIt with Manta, since those are the versions the UDA reader is built against.  For now we recommend 2.2.x.  You can get VisIt 2.2.x here: https://wci.llnl.gov/codes/visit/executables.html .  
+
+There are two options to getting the host file, you can have it installed when you install VisIt or simply copy the one below.  Copying the host file is likely recommended.
+You can copy the following host profile to ~/.visit/hosts/host_tacc_longhorn.xml.  
+<pre>
+<?xml version="1.0"?>
+<Object name="MachineProfile">
+    <Field name="hostNickname" type="string">"TACC Longhorn"</Field>
+    <Field name="host" type="string">"login2.longhorn.tacc.utexas.edu"</Field>
+    <Field name="hostAliases" type="string">""</Field>
+    <Field name="directory" type="string">"/opt/apps/intel11_1/mvapich2_1_4/visit"</Field>
+    <Field name="shareOneBatchJob" type="bool">false</Field>
+    <Field name="sshPortSpecified" type="bool">false</Field>
+    <Field name="sshPort" type="int">22</Field>
+    <Field name="clientHostDetermination" type="string">"MachineName"</Field>
+    <Field name="manualClientHostName" type="string">""</Field>
+    <Field name="tunnelSSH" type="bool">true</Field>
+    <Object name="LaunchProfile">
+        <Field name="timeout" type="int">480</Field>
+        <Field name="numProcessors" type="int">32</Field>
+        <Field name="numNodesSet" type="bool">true</Field>
+        <Field name="numNodes" type="int">4</Field>
+        <Field name="partitionSet" type="bool">true</Field>
+        <Field name="partition" type="string">"normal"</Field>
+        <Field name="bankSet" type="bool">true</Field>
+        <Field name="bank" type="string">"Specify Bank"</Field>
+        <Field name="timeLimitSet" type="bool">true</Field>
+        <Field name="timeLimit" type="string">"01:00:00"</Field>
+        <Field name="launchMethodSet" type="bool">true</Field>
+        <Field name="launchMethod" type="string">"qsub/ibrun"</Field>
+        <Field name="forceStatic" type="bool">true</Field>
+        <Field name="forceDynamic" type="bool">false</Field>
+        <Field name="active" type="bool">false</Field>
+        <Field name="arguments" type="stringVector"></Field>
+        <Field name="parallel" type="bool">true</Field>
+        <Field name="launchArgsSet" type="bool">false</Field>
+        <Field name="launchArgs" type="string">""</Field>
+        <Field name="sublaunchArgsSet" type="bool">false</Field>
+        <Field name="sublaunchArgs" type="string">""</Field>
+        <Field name="sublaunchPreCmdSet" type="bool">false</Field>
+        <Field name="sublaunchPreCmd" type="string">""</Field>
+        <Field name="sublaunchPostCmdSet" type="bool">false</Field>
+        <Field name="sublaunchPostCmd" type="string">""</Field>
+        <Field name="machinefileSet" type="bool">false</Field>
+        <Field name="machinefile" type="string">""</Field>
+        <Field name="visitSetsUpEnv" type="bool">false</Field>
+        <Field name="canDoHWAccel" type="bool">false</Field>
+        <Field name="havePreCommand" type="bool">false</Field>
+        <Field name="hwAccelPreCommand" type="string">""</Field>
+        <Field name="havePostCommand" type="bool">false</Field>
+        <Field name="hwAccelPostCommand" type="string">""</Field>
+        <Field name="profileName" type="string">"longhorn normal queue"</Field>
+    </Object>
+    <Field name="activeProfile" type="int">0</Field>
+</Object>
+</pre>
+
+Then load VisIt and under Options go to Host Files.  Set the username to your username on longhorn.
+
+For another method of getting a host file, when you install VisIt using install-visit, specify '-c tacc' and the Longhorn profile (in addition to the Ranger and Spur profiles) will get installed. 
+Launch VisIt, under host settings for the TACC longhorn profile change the remote system name to 'login2.longhorn.tacc.utexas.edu' and the username to your usename.
+There is already a launch profile for the normal queue, but if you want to use a different queue (largemem, development, etc) then either change that profile or make a new one, copying over the other settings. 
+
+For VisIt 2.3.0:
+Under host settings, edit the longhorn profile.  Change the location of VisIt to /scratch/01336/carson/VisIt/src/bin/visit. 
+
+To make sure we are using scalable rendering go to Options->Rendering... and go to the Advanced Tab.  Set "Use scalable rendering" to Always.
+
+To open a file on longhorn select Open.  Under host select TACC longhorn.  Then enter a path on longhorn and hit enter with the Path text box selected.  Select a file, for particle data this will be index.xml inside of your .uda folder.  Press OK.  When prompted for launch details select a number of processes > 1 and the number of nodes you would like to request.  You likely want between one and 8 processes per node given longhorn has 8 core machines.  Under Bank clear the field so it is empty. See the next section for further instructions.
+
+----
+=== 2 Running Molecule Visualization in VisIt ===
+----
+
+==== 2.3.x ====
+Copy ~beckverm/uda_reader/2.3.0 to your ~/.visit directory. This works for 2.3.0 but not for earlier versions.
+
+==== earlier versions ====
+Copy ~carson/.visit/linux-x86_64/plugins/databases/*.so (''unfortunately not currently accessible'') into your ~/.visit folder to install the UDA reader.  This works with the current default longhorn visit2.2.1 and I have verified it works with visit 2.3 which you can
+find in /scratch/01336/carson/VisIt/src/bin/visit which you can run with the command "vglrun /scratch/01336/carson/VisIt/src/bin/visit".  This will likely not work with earlier versions of VisIt other than visit 2.2.x or 2.3.x.  
+
+*For VNC sessions:  module load visit
+*For VNC sessions:  vglrun visit
+
+
+*To open a .uda file select Open.  
+*Go to the .uda folder and select index.xml.  
+*For particle data under Plots click Add and then Molecule and select a field such as temperature.  
+*Double click the plot that has showed up in the list below to select options.  
+*Select "Draw atoms as" sphere imposters.  You can set radius based on a fixed value and set the fixed atom radius to the desired radius.  
+*Click "Apply" and then "Dismiss".  
+*Now click the "Draw" button and you should see the particle data.
+
+
+----
+=== 3 Building VisIt on Longhorn ===
+----
+
+This guide will go over building the current locally installed version of VisIt which is 2.2.x as well as the development svn branch.
+For detailed instructions on building the UDA reader plugin for VisIt see http://www.uintah.utah.edu/trac/chrome/site/installation_guide.pdf.
+
+Building  VisIt 2.2.0 from src:
+<pre>
+module load mvapich2
+wget https://wci.llnl.gov/codes/visit/2.2.0/visit2.2.0.tar.gz .
+tar xvfz visit2.2.0.tar.gz
+cd ``visit2.2.0''
+mkdir build
+cd build
+cp ../src/svn_bin/build_visit .
+chmod +x build_visit
+./build_visit --makeflags -j8 --no-visit #make sure to select parallel and you may want python as well
+vi ``your_machine_name''.cmake 
+</pre>
+  you need to add the following lines to successfully build with mpich, visit will not handle this automatically: 
+<pre>
+VISIT_OPTION_DEFAULT(VISIT_MPI_CXX_FLAGS -I/opt/apps/intel11_1/mvapich2/1.4/include)
+VISIT_OPTION_DEFAULT(VISIT_MPI_C_FLAGS  -I/opt/apps/intel11_1/mvapich2/1.4/include)
+VISIT_OPTION_DEFAULT(VISIT_MPI_LD_FLAGS -L/opt/apps/intel/11.1/lib/intel64 -L/opt/apps/intel/11.1/lib/intel64 -L/opt/apps/intel11_1/mvapich2/1.4/lib)
+VISIT_OPTION_DEFAULT(VISIT_MPI_LIBS mpich)
+VISIT_OPTION_DEFAULT(VISIT_PARALLEL_RPATH "/opt/apps/intel11_1/mvapich2/1.4/lib")
+</pre>
+  and comment out the line:
+<pre>
+  VISIT_OPTION_DEFAULT(VISIT_MPI_COMPILER XXXX)
+</pre>
+
+Then continue with the build:
+<pre>
+cp ``your_machine_name''.cmake ../src/config-site
+cd ../src
+../build/visit/cmake/x.x.x/linux-x86_64_gcc-x.x/bin/cmake/..  #replace x with 2.8.0 for example
+-DVISIT_PARALLEL:BOOL=ON \
+-DCMAKE_INSTALL_PREFIX:PATH=/path/to/``visit_bin_dir'' \  #visit_bin_dir is visit_src_dir/bin
+.
+make -j8
+make install
+</pre>
+
+Building latest VisIt from svn:
+<pre>
+module load mvapich2
+mkdir ``visit_src_dir''
+cd ``visit_src_dir''
+svn co http://portal.nersc.gov/svn/visit/trunk/ .
+mkdir build
+cd build
+cp ../src/svn_bin/build_visit .
+chmod +x build_visit
+cp ../third_party/*.tar.gz .
+cp ../third_party/*.tgz .
+./build_visit --makeflags -j8 --no-visit #make sure to select parallel and you will likely want python and IceT as well
+vi ``your_machine_name''.cmake 
+</pre>
+  you need to add the following lines to successfully build with mpich, visit will not handle this automatically: 
+<pre>
+VISIT_OPTION_DEFAULT(VISIT_MPI_CXX_FLAGS -I/opt/apps/intel11_1/mvapich2/1.4/include)
+VISIT_OPTION_DEFAULT(VISIT_MPI_C_FLAGS  -I/opt/apps/intel11_1/mvapich2/1.4/include)
+VISIT_OPTION_DEFAULT(VISIT_MPI_LD_FLAGS -L/opt/apps/intel/11.1/lib/intel64 -L/opt/apps/intel/11.1/lib/intel64 -L/opt/apps/intel11_1/mvapich2/1.4/lib)
+VISIT_OPTION_DEFAULT(VISIT_MPI_LIBS mpich)
+VISIT_OPTION_DEFAULT(VISIT_PARALLEL_RPATH "/opt/apps/intel11_1/mvapich2/1.4/lib")
+</pre>
+  and comment out the line:
+<pre>
+  VISIT_OPTION_DEFAULT(VISIT_MPI_COMPILER XXXX)
+</pre>
+./build_visit --makeflags -j8 --no-visit #make sure to select parallel and you will likely want python and IceT as well
+
+Then continue with the build:
+<pre>
+cp ``your_machine_name''.cmake ../src/config-site
+cd ../src
+../build/visit/cmake/x.x.x/linux-x86_64_gcc-x.x/bin/cmake  #replace x with 2.8.0 for example
+-DVISIT_PARALLEL:BOOL=ON \
+-DCMAKE_INSTALL_PREFIX:PATH=/path/to/``visit_bin_dir'' \  #visit_bin_dir is visit_src_dir/bin
+.
+make -j8
+make install
+</pre>
+
+----
+=== 4 Building the Uintah plugin on Longhorn ===
+----
+
+This plugin allows the loading of Uintah particle data into visit.
+
+<pre>
+svn co https://gforge.sci.utah.edu/svn/uintah/trunk uintah #tested with revision 47139. add -r47139 for that revision.
+cd uintah
+mkdir opt
+cd opt
+export CXX=/opt/apps/intel/11.1/bin/intel64/icpc
+export CC=/opt/apps/intel/11.1/bin/intel64/icc
+
+../src/configure   \
+'--enable-optimize=-O3 -mfpmath=sse' \
+--enable-assertion-level=0 \
+--with-visit=visit_dir \  #visit_dir should be the directory containing the bin directory where visit was built.
+--enable-64bit --with-mpi=/opt/apps/intel11_1/mvapich2/1.4
+CC=/opt/apps/intel/11.1/bin/intel64/icc CXX=/opt/apps/intel/11.1/bin/intel64/icpc
+
+make -j8
+make link_inputs
+</pre>
+
+In addition to building Uintah, this will copy the uda reader libraries into your ~/.visit/2.x.x/plugins/databases/ directory where they will automatically be loaded when VisIt runs.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,14 @@
+
+=== Using the three slice operator ===
+
+Once you have selected the three slice operator from the 'Operators' menu, you can re-position the three slices using the 'Point tool'. This can be found on the top right of the visualization window,
+
+[[Image(Point_tool.png)]]
+
+Once you have selected the 'Point tool', it gets applied to the three slice operator and the position of three slices can be easily manipulated by positioning the 'Point tool' interactively.
+
+[[Image(Point_three_slice.png)]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

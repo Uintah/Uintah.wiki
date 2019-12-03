@@ -1,0 +1,48 @@
+
+=== Uintah Components ===
+
+The Uintah software system is comprised of a number of components.  These include the SimulationController, the DataArchiver, the Scheduler, etc.  Also, each major simulation system is a component:  eg, MPM, ICE, and Arches.  
+
+==== Simulation Components ====
+
+Each simulation component in the UCF is required to implement a number of functions.  These are discussed below.  
+
+<table border="1" cellpadding="5" width="80%">
+ <tr><td bgcolor="#eeeeff">
+<b>Programmers Note:</b> The functions that must be implemented are defined in CCA/Ports/SimulationsInterface.h. The ones that are absolutely required are the pure virtual functions (ie: = 0).  Note, all of the virtual functions are necessary, though some have been implemented in SimulatoinInterface.cc (with dummy functions), eg: scheduleCoarsen().  You don't need to implement these unless your component is going to utilize them (ie, if it uses, in this case, AMR).  However, you will need to add the CCA/Ports library to the PSELIBS variable in the sub.mk file for your component in order to link correctly.
+  </td></tr>
+</table>
+
+==== problemSetup() ====
+
+The problemSetup() routine will be called (by the Simulation Controller) at the beginning of the simulation.  This allows the Component to read the [[Documentation/UsersGuide#UPS Files|problem specification]] and respond accordingly.  Information necessary for executing the simulation is stored in the component and can be accessed later.  However, at this point, the Data Warehouse has not been set up, so grid information can not be initialized.  (This initialization will be done through tasks specified during scheduleInitialize().)
+
+==== scheduleInitialize() ====
+
+Before the first real time step begins, the simulation controller will call the component's scheduleInitialize().  This routine is used by the component to create tasks that will initialize grid (and/or particle) data in the data warehouse.  This routine is called only once per simulation.
+
+==== scheduleComputeStableTimestep() ====
+
+The scheduleComputeStableTimestep() routine is called once per time step in order to allow the Component to schedule tasks that will calculate a valid delta T for the next time step.
+
+==== scheduleTimeAdvance() ====
+
+The Component's main tasks are created and given to the scheduler when the simulation controller calls scheduleTimeAdvance().  
+
+==== needRecompile() ====
+
+The needRecompile() routine is used by the simulation controller to ask the Component if anything has changed that would require a new task graph to be created.
+
+----
+
+==== UCF Components ====
+UCF Components (such as the Data Archiver and the Simulation Controller) are discussed individually in other sections of this documentation.
+
+----
+==== Building a new Component ====
+*Make sure you add the new component to the CCA/Components/Parent/ComponentFactory.cc.
+** You will also need to edit the sub.mk file in that directory to point to the new component.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

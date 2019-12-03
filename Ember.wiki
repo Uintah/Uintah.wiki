@@ -1,0 +1,43 @@
+
+IMPORTANT: For some general information about running Uintah jobs on CHPC resources, see the [[Updraft| Updraft]] page.
+
+
+Updated: 06/20/2018
+
+=== Ember @ CHPC ===
+
+To build Uintah on Ember, you first need to load a few modules, this can be done from the command line as:
+<pre>
+
+module load python3     # For running the local RT
+module unload intel     # Switching from intel to gnu compilers...
+module load cmake/3.5.2
+module load gcc/4.9.2
+module load mvapich2/2.1
+
+So that you don't have to do this each time you log in, do:
+
+  module save
+
+then inside of your .cshrc add
+
+  module restore
+
+Base configure line
+
+../src/configure \
+         --enable-optimize \
+         --enable-64bit \
+         --with-mpi=built-in \
+         --with-mkl=/uufs/ember.arches/sys/pkg/uintah/thirdparty-links/mkl-11.0.3/ \
+         --with-hypre=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/HYPRE/hypre-2.10.0b/gcc4.9.2-mvapich2-2.1g \
+         --with-petsc=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/PETSc/petsc-3.1-p8-install/gcc4.9.2-mvapich2-2.1g \
+        CC=mpicc \
+        CXX=mpicxx \
+        F77=mpif77
+</pre>
+The remaining instructions (below) are being left up, but are quite out of date.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

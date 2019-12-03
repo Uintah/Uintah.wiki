@@ -1,0 +1,71 @@
+
+==== Applying the Molecular Renderer Patch ====
+
+This steps involves performing the following steps,
+
+#On the command line, change to ''Molecule'' directory, which is inside your VisIt ''src'' folder,
+
+<pre>
+cd <your_visit_installation>/src/plots/Molecule
+</pre>
+
+2. Delete the ''Makefile'' and all build files, i.e., 
+ 
+<pre>
+rm -rf Makefile
+make clean
+rm -rf *.d
+</pre>
+
+3. Copy the patch files (which you downloaded in the last step) into this folder,
+
+<pre>
+cp <your_uintah_directory>/SCIRun/src/VisIt/Molecule/*.* .
+</pre>
+
+4. Apply the patch,
+
+<pre>
+patch -p0 -i Molecule.patch
+</pre>
+
+If this step is successful, you would get the message,
+
+<pre>
+patching file Molecule.xml
+patching file avtOpenGLMoleculeRenderer.C
+</pre>
+
+5. Generate a new ''Makefile'',
+
+<pre>
+../../bin/xml2makefile -clobber Molecule.xml
+</pre>
+
+If this step is successful, you would be able to see a new ''Makefile'' in the folder.
+
+6. Change the hardcoded paths to glsl files in ''ParticleInstancingRenderer.C'', to point to the correct location (would change in the future).
+
+7. Do a make 
+
+<pre>
+make
+</pre>
+
+At this point in time, the patch has been applied to VisIt and you can start using the 'new and improved ;)' Molecule plot.
+
+==== General notes (please read!!!) ====
+
+#You would need to switch off Scalable Rendering to make this patch work. That ensures that the GPU on your local machine gets used. To turn off Scalable Rendering, go to ''Options'' Menu -> Rendering -> Advanced, and select ''Never'' for ''Use scalable rendering''.
+
+2. You should see an improvement in rendering times, only if you render particles as ''Spheres''. Rendering them as ''Sphere Imposters'' won't show any improvement.
+
+3. This improvement is based on some new OpenGL extensions. If your OpenGL implementation is below 2.1, you may not be able to see any improvement. Under this circumstance, the original implementation would be used. You should not be seeing a crash either way.
+
+4. Mac Users: On Snow leopard, this code may not work, as by default the OpenGL implementation on a mac doesn't support's one of the required extensions. This is however work in progress, and a way out needs to be found.
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

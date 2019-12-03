@@ -1,0 +1,7 @@
+
+Use the script 'usage' in /usr/sci/projects/Uintah/scripts/inferno. 
+Or you can directly use the commands "qstat -a" or "pbsnodes -l"
+
+
+
+{{TracNotice|{{PAGENAME}}}}

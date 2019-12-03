@@ -1,0 +1,18 @@
+
+Boost is required by the Wasatch3P support libraries.  In some cases it is necessary to install Boost by hand.  To do so, use the following command:
+
+'''Note:''' the "--with-toolset" is only necessary if building with Intel compilers.  Otherwise GCC is the default.
+
+<pre>
+./bootstrap.sh \
+    --with-toolset=intel-linux \
+    \
+    --prefix=/path/to/install/boost/<v1_60_0>/<compiler> \
+    \
+    --with-libraries="date_time,thread,signals,serialization,system,program_options,filesystem,regex,chrono"
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

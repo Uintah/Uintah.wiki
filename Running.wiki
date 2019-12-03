@@ -1,0 +1,92 @@
+
+== Running VisIt Remotely on Hera ==
+
+Hera has version 1.12.2 of VisIt installed at the following directory:
+
+/usr/gapps/uintah/VisTools/VisIt/Hera/visit1.12.2/
+
+To enable the uda-reader for VisIt, you must first configure/re-configure Uintah with the following lines:
+
+<pre>
+../src/configure \
+--enable-64bit \
+--enable-optimize="-O2 -fPIC" \
+--with-mpi=/usr/gapps/uintah/Thirdparty-install/hera/MPI_Link \
+--with-petsc=/usr/gapps/uintah/Thirdparty-install/hera/Uintah3P/gcc-4.1.2-64bit/petsc-2.3.3-p1-install \
+--with-hypre=/usr/gapps/uintah/Thirdparty-install/hera/Uintah3P/gcc-4.1.2-64bit/hypre-2.0.0-install \
+--with-visit=/usr/gapps/uintah/VisTools/VisIt/Hera-install \
+--with-teem=/usr/gapps/uintah/Thirdparty-install/hera/SCIRun3P/1.25.4/Linux/gcc-4.1.2-64bit \
+F77=gfortran \
+PETSC_ARCH=linux-gnu-c-opt
+</pre>
+
+Once Uintah has been configured properly, return to the file location where SUS is usually compiled and type:
+<pre>
+  'make -j16'
+</pre>
+
+Note that this compiles more than just SUS, it recompiles everything.  It has been found that this is 
+necessary to make the uda-reader work.
+
+In order to remotely log in to VisIt on Hera you will need the '''same version''' of VisIt installed on the computer
+from which your VPN connection is made (Version 1.12.2).  The appropriate executable for VisIt1.12.2 can be found
+at Lawrence Livermore's website:
+
+ https://wci.llnl.gov/codes/visit/executables.html 
+
+Once VisIt is installed and working on your local computer it will be necessary to configure the appropriate host profiles.
+Fortunately the good people at Livermore have provided us with a template prepared for all Livermore computers that only
+requires a few modifications in order to work for us.  The file is attached at the bottom of the page.
+
+
+Once you have the config file, you will need to replace the config file in the .visit file which should be accessible from
+your root directory once VisIt is installed.  If you don't want to lose the old config file, be sure to change its name before
+you copy the new config file into that directory.
+
+Now, open visit on your local computer and go to Options->Host profiles.  You should now see a window with 11 tabs, one
+for each LLNL computer.  Click on the Hera tab.  Notice that there are three types of host profiles : serial, parallel 
+interactive pdebug, and parallel batch pbatch.  For each of these you'll need to change some options to match your profile.
+There are three tabs with options.  Select the first tab, "Selected Profile", and change the Username to your LLNL username.
+Select the tab, "Advanced Options" and select the button "Tunnel data connections through SSH" under the "networking tab".
+Last for interactive pdebug and batch pbatch tabs select the "Parallel Options" tab (this tab will not be available for 
+serial runs) and make sure to change the default bank to "utah" (for utah bank people only).  Once the changes are complete
+click the apply button and close the host profile window.  Next go to Options->Save Settings.  Close VisIt and re-open it.
+Check the host profiles window again to be sure that the changes you made are saved.
+
+To remotely log in to Hera: go to File->Open File.  The top line of the new window should say 'Host'.  Click on the arrow
+to the right of this line and select hera.llnl.gov.  At this point, make sure that your vpn connection has been established
+or nothing will happen.  A prompt should appear asking for your login.  Use the OTP token password that you usually use to
+log in to an LLNL machine.  This will allow VisIt to log in to a login node on hera.  Once your are in, you can navigate to
+the desired files for visualization.  As soon as you select the index.xml file for the data you wish to visualize another
+window will appear.  The window gives you the three standard options as to what computer resources you wish to utilize for 
+visualization:
+
+#Serial - Use a login node.  This is the quickest to access, but don't plan on running any big visualization tasks or you
+    may overload the node and incur the wrath of the good people at Livermore.
+
+2. Parallel Interactive Debug - More resource than serial, but time is limited, and you don't want to run big jobs here.
+
+3. Parallel Batch - Gives you the computing power you'll need for large visualization jobs, but can take a while to get
+  on depending on the number of nodes and amount of time you request.  If you want to check the current usage on Hera
+  just use the command 'mjstat'.
+
+Once you request computer resource it may take anywhere from seconds to hours to get on depending on the current
+computer usage and the resource you request.  One issue that may occur is that as soon as you get on, VisIt will not
+know how to open another instance of VisIt causing a crash.  In order to prevent this you must be sure to include the proper path
+to Visit on you .cshrc.linux file (or whatever .cshrc file you use).  Include the following line your .cshrc.linux file:
+
+<pre>
+set path = (/usr/lib64/qt-3.3/bin /usr/global/tools/totalview/m/hera/dflt/bin /usr/local/bin /bin /usr/bin /usr/bin/X11 /usr/lib/mpi/bin /usr/apps/bin /usr/gapps/bin /usr/kerberos/bin . /usr/gapps/uintah/VisTools/VisIt/Hera/visit1.12.2/src/bin) 
+</pre>
+
+Once this line is added, you should be able to open VisIt by simply typing 'visit' at the prompt.  It is also recommended that
+you add a similar line to the .cshrc file on your local computer.
+
+You should now be able to access the resources of Hera to visualize your data.  You may need to experiment the number of nodes
+that you use to find the optimal performance.  An Example would be that for a data set on a grid of 260 x 260 x 260 nodes it was recommended
+that 8 nodes (128 processors) be used to visualize it.
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

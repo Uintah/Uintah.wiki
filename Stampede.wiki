@@ -1,0 +1,314 @@
+
+'''Last Modified: 10/19/2016'''
+
+[[PageOutline(2-6,,inline)]] 
+----
+
+=== Stampede ===
+
+==== About ====
+
+Stampede is a Dell Linux cluster located at the Texas Advanced Computing Center. 
+
+This cluster is equipped with two partially independent sets of nodes that share a common Lustre file system and offer a peak performance of 10+ petaflops.
+
+The initial set of nodes consist of 6,400+ compute nodes featuring Intel Sandy Bridge processors and Intel Knights Corner (KNC) Xeon Phi coprocessors.
+
+A 2016 upgrade added 500+ compute nodes featuring Intel Knights Landing (KNL) Xeon Phi processors. More on this upgrade can be found [https://portal.tacc.utexas.edu/user-news/-/news/101909 here].
+
+'''Sandy Bridge-based System Configuration'''
+
+*Operating System: CentOS 6
+*Resource Manager: SLURM
+*Compute Nodes: 6,400+
+*Host Processors per Node: Two 8-core Intel Xeon E5-2680 processors (2.7 GHz)
+*Coprocessors per Node: Up to two 61-core Intel Knights Corner Xeon Phi SE10P coprocessors (1.1 GHz)
+*Memory per Host: 32 GB DDR3 RAM
+*Memory per Coprocessor: 8 GB GDDR5 RAM
+*Interconnect: Mellanox FDR InfiniBand
+*Speed: 2+ PF (Host Processors), 7+ PF (Coprocessors)
+
+'''Knights Landing-based System Configuration'''
+
+*Operating System: CentOS 7
+*Resource Manager: SLURM
+*Compute Nodes: 500+
+*Processors per Node: One 68-core Intel Knights Landing Xeon Phi 7250 processor (1.4 GHz) 
+*Memory per Host: 96 GB DDR4 RAM
+*Memory per Processor: 16 GB MCDRAM
+*Interconnect: OmniPath
+*Speed: 1+ PF
+
+Additional information regarding Stampede can be found in the [https://portal.tacc.utexas.edu/user-guides/stampede Stampede User Guide].
+
+----
+
+==== Development Environment ====
+
+An extensive guide for working on Stampede can be found in the [https://www.cac.cornell.edu/stampede/Environment/ Stampede Environment Module] featured in the [https://www.cac.cornell.edu/stampede/topics.aspx Stampede Virtual Workshop].
+
+Stampede features the SLURM resource manager and utilizes modules to manage software packages and libraries. 
+
+A list of currently loaded modules can be obtained using the '''module list''' command.
+
+A list of available modules can be obtained using the '''module avail''' command.
+
+Modules can be loaded/unloaded using the '''module load <module_name>''' and '''module unload <module_name>''' commands.
+
+''NOTE:'' Module availability depends upon which portion of Stampede is accessed.
+
+As of this writing, the Sandy Bridge-based portion of Stampede features versions of the Intel C/C++/Fortran Compilers and Intel MPI as new as 15.0.2 and 5.0.2, respectively.
+
+As of this writing, the Knights Landing-based portion of Stampede features versions of the Intel C/C++/Fortran Compilers and Intel MPI as new as 17.0.0.
+
+A collection of the software packages and libraries available on Stampede can be found [https://www.tacc.utexas.edu/systems/software here].
+
+Additional information about SLURM job submission can be found [https://www.cac.cornell.edu/stampede/Environment/SLURM.aspx here].
+
+Additional information about modules can be found [https://portal.tacc.utexas.edu/user-guides/stampede#compenv-modules here].
+
+----
+
+==== Uintah Installation Examples for Sandy Bridge and Knights Landing ====
+
+This example demonstrates how to build Uintah (with utilities only) for both the Sandy Bridge processors and Knights Landing processors in Stampede.
+
+''NOTE:'' A ''starting point'' for building Uintah for the Knights Corner coprocessors in Stampede can be found [[Stampede#UintahInstallationExampleforKnightsCornerIncomplete| here]]. 
+
+To '''access the Sandy Bridge-based portion''' of Stampede, use the associated login node as shown below:
+
+<pre>
+ssh <TACC_username>@stampede.tacc.utexas.edu
+</pre>
+
+Once on the login node of the Sandy Bridge-based portion of Stampede, an Intel-based build environment supporting C++11 can be setup as shown below:
+
+<pre>
+module load cxx11/4.9.1
+module unload mvapich2/2.1
+module load impi/5.0.2
+</pre>
+
+To '''access the Knights Landing-based portion''' of Stampede, use the associated login node as shown below:
+
+<pre>
+ssh <TACC_username>@login-knl1.stampede.tacc.utexas.edu
+</pre>
+
+By default, the Knights Landing-based portion of Stampede features an Intel-based build environment supporting C++11.
+
+''NOTE:'' TACC requires multi-factor authentication to access resources. Multi-factor authentication setup instructions can be found [https://portal.tacc.utexas.edu/tutorials/multifactor-authentication here].
+==== Uintah Configure Lines ====
+
+Below is an example configure line that can be used to build Uintah (with utilities only) '''for the Sandy Bridge processors''' in Stampede:
+
+<pre>
+../src/configure \
+    --enable-64bit \
+    --enable-optimize="-std=c++11 -O2 -mt_mpi" \
+    --enable-assertion-level=0 \
+    --with-mpi-include=/opt/apps/intel15/impi/5.0.2.044/include64 \
+    --with-mpi-lib=/opt/apps/intel15/impi/5.0.2.044/lib64 \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+Below is an example configure line that can be used to build Uintah (with utilities only) '''for the Knights Landing processors''' in Stampede:
+
+<pre>
+../src/configure \
+    --enable-64bit \
+    --enable-optimize="-std=c++11 -O2 -xMIC-AVX512 -mt_mpi" \
+    --enable-assertion-level=0 \
+    --with-mpi-include=/opt/intel/impi/2017.0.098/include64 \
+    --with-mpi-lib=/opt/intel/impi/2017.0.098/lib64 \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+Intel-specific compiler option descriptions:
+
+*The '''-std=c++11''' flags enables support for C++11. Note, this is a prerequisite when using Uintah.
+*The '''-xMIC-AVX512''' flag encourages generation of AVX-512 instructions for Knights Landing.
+*The '''-mt_mpi''' flag links the thread safe version of the Intel MPI library. Note, this is a prerequisite when using the Unified scheduler.
+*Additional compiler options can be found [https://software.intel.com/en-us/node/522795 here].
+
+==== File Management on Stampede ====
+
+Stampede features three primary file systems: '''$HOME''', '''$WORK''', and '''$SCRATCH'''.
+
+''NOTE:'' These file systems are also mounted on Knights Corner coprocessors in Stampede, eliminating the need for explicit transfers to the coprocessor.
+
+'''$HOME''' is limited to 5GB of storage and 150K files. Use this directory for storing source code and building executables. This directory is backed up.
+
+'''$WORK''' is limited to 1TB of storage and 3M files. Use this directory for storing large files. This directory is ''not'' backed up.
+
+'''$SCRATCH''' is limited to approximately 8.5PB or storage. Use this directory for storing large files. This directory is ''not'' backed up.
+
+To move small files (sub-100MB) '''to the Sandy Bridge-based portion''' of Stampede, '''scp''' can be used to transfer files as shown below:
+
+<pre>
+scp <filename> <TACC_username>@stampede.tacc.utexas.edu:<target_directory>
+</pre>
+
+To move small files (sub-100MB) '''to the Knights Landing-based portion''' of Stampede, '''scp''' can be used to transfer files as shown below:
+
+<pre>
+scp <filename> <TACC_username>@login-knl1.stampede.tacc.utexas.edu:<target_directory>
+</pre>
+
+For larger files, [https://www.globus.org/globus-connect-personal Globus Connect] is the recommended method for transferring files between systems.
+
+Additional information about moving files to Stampede can be found [https://portal.tacc.utexas.edu/user-guides/stampede#transferring here].
+
+Additional information about Stampede file systems can be found [https://portal.tacc.utexas.edu/user-guides/stampede#filesystems here].
+
+==== Running on Stampede ====
+
+Once executables have been created, these can be run on Stampede's compute nodes using SLURM.
+
+To schedule a job using SLURM, you must create a batch script. An example has been shown below:
+
+<pre>
+#!/bin/bash
+
+#SBATCH -J example                     # Job name
+#SBATCH -p development                 # Queue name
+#SBATCH -N 16                          # Number of nodes requested (16 max per node)
+#SBATCH -n 16                          # Number of MPI processes
+#SBATCH -t hh:mm:ss                    # Job run time
+#SBATCH -A charge-number               # Project number to charge usage to
+#SBATCH --mail-user=example@gmail.com  # Email for job notifications
+#SBATCH --mail-type=START              # Email notification at job start
+#SBATCH --mail-type=END                # Email notification at job end
+
+cd <path-to-sus>
+
+#For host-only runs, use:
+ibrun ./sus.host -mpi -nthreads <#threads> <ups_input>
+
+#For coprocessor-only runs across one coprocessor, use:
+ibrun.symm -m './sus.mic -mpi -nthreads <#threads> <ups_input>'
+
+#For coprocessor-only runs across two coprocessors, use:
+ibrun.symm -2 './sus.mic -mpi -nthreads <#threads> <ups_input>'
+
+#For symmetric runs using both the host and coprocessor, use:
+ibrun.symm -m './sus.mic -mpi -nthreads <#threads> <ups_input>' -c './sus.host -npi -nthreads <#threads> <ups_input>'
+</pre>
+
+''NOTE 1:'' The ratio n/N is used to determine the number of tasks per node. Within a node, these tasks are then distributed evenly across sockets. 
+
+''NOTE 2:'' To guarantee Knights Corner coprocessor accessibility, use the '''normal-mic''' or '''normal-2mic''' queues on the Sandy Bridge-based portion of Stampede. 
+
+''NOTE 3:'' To collect a trace with [https://software.intel.com/en-us/intel-trace-analyzer Intel's Trace Collector and Analyzer], load the itac module and place '''-trace''' immediately after ibrun.
+
+Once a script has been prepared, it can be launched '''from the login node''' as shown below:
+
+<pre>
+sbatch <job.sh>
+</pre>
+
+Once the job has been submitted, the queue can be monitored as shown below:
+
+<pre>
+showq -u <username>
+</pre>
+
+At any time, pending and running jobs can also be removed from the queue as shown below:
+
+<pre>
+scancel <job_ID>
+</pre>
+
+At any time, the status and availability of queues can be queried as shown below:
+
+<pre>
+sinfo
+</pre>
+
+Additional information about production queues and running on the Sandy Bridge-based portion of Stampede can be found [https://portal.tacc.utexas.edu/user-guides/stampede#running here].
+
+Additional information specific to running on the Knights Corner coprocessors in Stampede can be found [https://www.cac.cornell.edu/vw/mic/running.aspx here].
+
+Additional information about production queues and running on the Knights Landing-based portion of Stampede can be found [https://portal.tacc.utexas.edu/user-guides/stampede#knl-running-jobsknl-running here].
+
+----
+
+==== Uintah Installation Example for Knights Corner (Incomplete) ====
+
+The Knights Corner coprocessors in Stampede are accessible through the Sandy Bridge-based portion of Stampede.
+
+To access the Sandy Bridge-based portion of Stampede, use the associated login node as shown below:
+
+<pre>
+ssh <TACC_username>@stampede.tacc.utexas.edu
+</pre>
+
+Once on the login node of the Sandy Bridge-based portion of Stampede, an Intel-based build environment supporting C++11 can be setup as shown below:
+
+<pre>
+module load cxx11/4.9.1
+module unload mvapich2/2.1
+module load impi/5.0.2
+module load zlib/1.2.8
+</pre>
+
+To run exclusively on the Knights Corner coprocessors in Stampede, executables and libraries must be cross-compiled on the host-side of the Sandy Bridge-based portion of Stampede.
+
+Modules supporting native execution on Knights Corner are identified by an '''[[span(style=color: #4B0082, (m))]]''' next to the module name.
+
+For dependencies that do not exist as modules, cross-compilation is generally accomplished using the '''host=x86_64-k1om-linux''' and '''-mmic''' options.
+
+When building Uintah with utilities only, '''libxml2''' and '''zlib''' must be cross-compiled for native execution on Knights Corner.
+
+''NOTE:'' The '''zlib/1.2.8''' module can be used to satisfy this requirement for '''zlib'''.
+
+Additional information about building native applications for Knights Corner can be found [https://software.intel.com/en-us/articles/building-a-native-application-for-intel-xeon-phi-coprocessors here].
+
+==== Cross-Compiling libxml2-2.7.8 ====
+
+Below is an example of cross-compiling libxml2-2.7.8 '''for the Knights Corner coprocessors''' in Stampede:
+
+<pre>
+wget http://xmlsoft.org/sources/libxml2-2.7.8.tar.gz
+tar xvf libxml2-2.7.8.tar.gz
+cd libxml2-2.7.8
+./configure \
+    --prefix=$HOME/installs/mic/libxml2-2.7.8 \
+    --host=x86_64-k1om-linux \
+    --without-python \
+    CC=icc \
+    CXX=icpc \
+    CFLAGS="-mmic" \
+    CXXFLAGS="-mmic" \
+    LDFLAGS="-mmic"
+make all
+make install
+</pre>
+
+==== Uintah Configure Line ====
+
+Below is an example configure line that can be used ''as a starting point'' to build Uintah (with utilities only) '''for the Knights Corner coprocessors''' in Stampede:
+
+<pre>
+../src/configure \
+    --host=x86_64-k1om-linux \
+    --enable-64bit \
+    --enable-optimize="-std=c++11 -O2 -mmic -mt_mpi" \
+    --enable-assertion-level=0 \
+    --with-libxml2=$HOME/installs/mic/libxml2-2.7.8 \
+    --with-mpi=/opt/apps/intel15/impi/5.0.2.044/mic \
+    --with-zlib=/opt/apps/zlib/1.2.8/k1om \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+''NOTE:'' The installation example for the Knights Corner coprocessors in Stampede has been left incomplete. As of this writing, the above configure line produces build issues attributed to the use of std::this_thread::yield() when using the '''cxx11/4.9.1''' module. Though this module adds full support for C++11, it is [https://portal.tacc.utexas.edu/user-guides/stampede/intel15#intel15-c noted] as causing potential problems when building native applications for Knights Corner.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,122 @@
+
+Welcome to the Wiki '''MallocTrace User's Guide'''.  This page will provide documentation on how to use the MallocTrace library to debug memory allocations.
+
+=== Introduction to MallocTrace ===
+
+MallocTrace is a software library designed to help diagnose where memory is being allocated in existing projects.  This software is useful for tracking down inefficient memory usage and understanding allocation patterns.  One of the major design goals of this library was to minimize the memory overhead associated with me memory tracking process.  This is achieved by logging allocation records to a file and post processing the files later.  By logging to a file there is no overhead per malloc meaning this software can be used to debug very large applications.  Tracing is accomplished through a combination of macros, function overloads, and hooks into the malloc library.  Tracing is supported for all malloc related calls including the following:  new, delete, new[], delete[], malloc, free, calloc, and realloc. 
+
+Each malloc related call is stored to a log file with information including the source file and line number where the call occurred, the memory addresses related to the allocation, the size of the allocation, and a user supplied tag.  In order to have the file name and line number information in the log file you must including the malloc library headers in your applications source and rebuild it.  This is because much of the logging functionality is done with macros.  When mallocs occur outside of your code it still be logged but will not have the file name and line number information.  In this case the tag can be useful for tracking down such mallocs.
+
+Mallocs inside of a third party library will not have file and line number information available.  MPI libraries are an exception to this.  MallocTrace has built in MPI support and can log the file and line number of the MPI call associated with mallocs.  This extension is not on by default and instructions for using it are below. 
+
+=== Getting MallocTrace ===
+
+The source for MallocTrace is available under the MIT license and can be found http://www.csafe.utah.edu/wiki/images/7/7e/MallocTrace.1.0.tar.gz.
+
+=== Building MallocTrace ===
+
+Included in the source is a make file.  In order for this makefile to work correctly the user must edit it and set the following variables:
+
+*CXX: The C++ compiler  
+*CXXFLAGS: The C++ compiler flags
+*INSTALL_PREFIX: Where to install the MallocTrace library
+
+For MPI support the user must also set these variables:
+
+*MPI_DIR: The location of the mpi library
+*MPI_LIBS: libraries that must be include in order to build mpi programs
+
+To build the MallocTrace library run the following command:
+
+<pre>
+%> make
+</pre>
+
+To build the mpi extensions run the following command:
+
+<pre>
+%> make mpi
+</pre>
+
+To install the mpi library run the following command:
+<pre>
+%> make install
+</pre>
+
+<br>
+
+=== Adding MallocTrace to your code ===
+
+To add MallocTrace to your code you will have to include the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTrace.h>
+</pre>
+
+For MPI also include the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTraceMPI.h>
+</pre>
+
+The mallocTrace macros can be turned on and off within the source code and is off by default.  In order to get descriptive log entries you must turn the logging on by including the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTraceDef.h>
+</pre>
+
+For MPI also include the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTraceMPIDef.h>
+</pre>
+
+To turn mallocTrace of later in the file include the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTraceUndef.h>
+</pre>
+
+For MPI also include the following file:
+
+<pre>
+ #include <$INSTALL_PREFIX/include/MallocTraceMPIUndef.h>
+</pre>
+
+Turning the macros on and off may be required for some codes.  In particular codes that have functions named similar to the names of malloc and friends are problematic. 
+
+In addition to compiling with MallocTrace you must also link against the MallocTrace library.  The following are the MallocTrace libraries files
+*$INSTALL_PREFIX/lib/MallocTrace.a:  The static library 
+*$INSTALL_PREFIX/lib/shared/MallocTrace.so:  The shared object library
+
+=== Running With MallocTrace ===
+
+Running with MallocTrace is as simple as running your program as you originally would.  In the process of running each process will create its own filename based on the time, hostname, and PID.  A user can easily change the name of this function by calling the macro MALLOC_TRACE_LOG_FILE(filename) from their source code.  In parallel programs the user must ensure that each processor names the file uniquely.  
+
+The user can set the tag field for mallocs by using the following macros:
+*MALLOC_TRACE_TAG(tag)
+**Sets the tag from here forward
+*MALLOC_TRACE_TAG_SCOPE(tag)
+**Sets the tag for this scope, when this scope exits the tag will be reset to the original tag
+
+Examples can be found in the examples directory.
+
+=== MallocTrace Output ===
+
+MallocTrace creates 2 log files per process.  The .mtf file is a metadata file which contains information about entries in the .mtb file.  The .mtb file is a log of all the mallocs that have occurred during the run.  
+
+The MallocTrace library includes a rudimentary text based program to parse log files created by the MallocTrace library. The parser can be found at $INSTALL_PREFIX/bin/parser.
+
+The parser takes up to two parameters.  The first is the log file base name to parse (without the .mtf or .mtb).  If only 1 parameter is provided the the parser will report a summary of the allocation at the end which will include any memory leaks and where the max number of allocations occured.  Also a summary.log file will be created which will contain a summary of total allocation in the program over time.  This file can be plotted using the plotSummary.sh script which can be found at $INSTALL_PREFIX/plotSummary.sh.  This script may need to be edited to point to gnuplot. 
+
+The second parameter to MallocTrace is a record number.  If a record number is provided the parser will output a summary of the allocations at that specific point in time.  The allocation report includes information about where memory was allocated and which areas of the code have allocated the most memory.
+
+=== Getting Support ===
+
+This library is not officially supported but questions can be emailed to luitjens@cs.utah.edu.
+
+----
+
+
+
+{{TracNotice|{{PAGENAME}}}}

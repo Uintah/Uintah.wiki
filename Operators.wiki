@@ -1,0 +1,32 @@
+
+== Operators ==
+
+A wide variety of operators can be applied to the plots, as mentioned earlier. These modify the incoming datasets in some way (eg., a slice formats a 3D dataset into a 2D slice), which can then be plotted. However, you will first need to select a plot and can then only apply an operator to it (though the order of operation is opposite). An important thing to keep in mind is that when you select an operator, by default it gets applied to all the plots ''Active plots'' window in the gui. You will need to uncheck the ''Apply operators'' checkbox, in case you just want to apply the operator to a single plot.
+
+[[Image(Apply_operators.png)]]
+
+The entire list of operators that VisIt supports can be seen by clicking on the ''Operators'' menu. Also, once you have applied an operator, you can change its attributes by clicking on the ''OpAtts'' menu and then clicking on the desired operator.
+
+The image(s) below illustrate how you can apply a ''Slice'' operator to a ''Pseudocolor'' plot and then change the operator attributes,
+
+First, apply the ''Pseudocolor'' plot on a desired variable,
+
+[[Image(Select_plot.png)]]
+
+Then, select the ''Slice'' operator from the ''Operators'' menu,
+
+[[Image(Select_operator.png)]]
+
+At this point in time, you should have an ordering similar to this in the ''Active plots'' window in the gui,
+
+[[Image(Order_operator.png)]]
+
+Once you have this order, select ''Slice'' from the ''OpAtts'' menu. This will pop up the ''Slice operator attributes window'',
+
+[[Image(Slice_atts.png)]]
+
+You can now play up with the various attributes (eg., selecting normal plane) to obtain the desired visualization. The checkbox ''Project to 2D'' should be unchecked is you want to have the slice in a 3D space.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

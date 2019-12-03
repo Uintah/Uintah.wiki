@@ -1,0 +1,353 @@
+
+[[PageOutline(2-6,,inline)]] 
+
+Updated: 05/23/2011
+
+=== Updraft ===
+*Updraft is a 2048 CPU (256 node x 8 core) U of U C-SAFE/CRSIM/UofU linux cluster.
+
+*CRSIM/C-SAFE share ~1360 cores, while general U of U computing share ~680 cores.  Full machine use is also available.
+
+*Updraft is administered by CHPC.
+
+=== Before You Start Using Updraft ===
+
+*You must have a CHPC account ([http://www.chpc.utah.edu/docs/forms/application.html Sign up here for one.])
+**When requesting a CHPC account, you will need to fill in the form, print it out, and have it signed by your PI; then fax it to 585-5366.
+**The CHPC help-desk can be reached at x1-6440.
+
+==== Disk Space ====
+'''WARNING: Read the following info about disk space'''
+
+==== Local (Fast) Disk - For Developers ====
+
+Updraft2 (the head node) has been turned into a file server for Uintah developers/users.  It uses (currently, a small - 140 GB) local disk that is exported to the Updraft compute nodes.  This should be enough disk space for each Uintah developer/user to keep a couple of Uintah builds.  (Please don't store data here).  The disk is located at:
+
+<pre>
+/uufs/updraft.arches/common/uintah/homebrew
+</pre>
+
+
+I suggest doing (something like) the following (from your home directory): (Make sure you are on updraft2 - see Notes below!)
+
+<pre>
+mkdir /uufs/updraft.arches/common/uintah/homebrew/<your_user_id>
+ln -s /uufs/updraft.arches/common/uintah/homebrew/<your_user_id> LocalDisk
+cd LocalDisk
+svn co ...
+</pre>
+
+'''Note:''' Make sure to log into updraft2 to get to this disk space.  If you "ssh updraft", you will most likely end up on updraft1 and will be asking yourself, "Where did my local disk go?"  This space is not mounted generally at CHPC.  It only is reachable from updraft2 and the updraft compute nodes.
+
+'''Note 2:''' This local disk space is '''NOT BACKED UP'''.  So make sure to commit changes to your local SVN code to the repository on a regular basis.
+
+==== Disk Space for Data Files ====
+
+There are ~3 other file systems to know about ('''NONE OF WHICH ARE BACKED UP'''):
+
+*'''HOME''' (your home directory) - VERY SLOW
+*'''/scratch/serial''' - Not terribly slow - gets bogged down when many CHPC users are using it
+**May be purged at given (30 day?) intervals... and all files you haven't recently touched will be deleted.
+*'''/scratch/uintah''' - Not terribly slow - but gets bogged down when large Updraft simulations are run.
+
+You will find that the HOME and /scratch file systems "hangs up" fairly frequently for 10-20 seconds at a time (when you type 'ls' or try file tab completion from the command line) when large jobs are running and dumping data (from any cluster at CHPC).  If you are using the local Uintah disk space for development work, hopefully this won't happen.  Please let me (dav@sci.utah.edu) know if you do run into hangs.
+
+==== Configure ====
+
+==== Wasatch ====
+If you wish to enable the Wasatch component, you can use the following configure lines:
+<pre>
+    --with-boost=/uufs/updraft.arches/sys/pkg/boost/1.46.0_openmpi \
+    --enable-wasatch_3p 
+</pre>
+This will use the current versions of ExprLib, SpatialOps and TabProps.  If you want to use development version of any of these libraries, install them separately and then use the following in your configure line:
+<pre>
+    --with-boost=/uufs/updraft.arches/sys/pkg/boost/1.46.0_openmpi \
+    --with-spatialops=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/SpatialOps-Install/gcc4 \
+    --with-exprlib=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/ExprLib-Install/gcc4 \
+    --with-tabprops=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/TabProps-Install/gcc4 \
+</pre>
+
+==== GCC 4 ====
+
+'''NOTE:''' CMake must be a part of your path in order to build with VisIt.
+
+<pre>
+../src/configure \                                                                                                                   
+        --enable-optimize \                                                                                                          
+        --enable-64bit \                                                                                                             
+        \                                                                                                                            
+        --with-mkl=/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/mkl \                                                         
+        \                                                                                                                            
+        --with-hypre=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/Hypre-Install/2.7.0b/gcc4.1.2-mvapich1.7 \                        
+        --with-petsc=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/PETSc-Install/3.1-p8/gcc4.1.2-mvapich2v1.7 \                      
+        \                                                                                                                            
+        --with-mpi=/uufs/updraft.arches/sys/pkg/mvapich2/1.7 \                                                                       
+        --with-mpi-extra-libs=/usr/lib64/libpsm_infinipath.so \                                                                      
+        \                                                                                                                            
+        CC=gcc \                                                                                                                     
+        CXX=g++ \                                                                                                                    
+        F77=gfortran                                                                                                            
+</pre>
+
+==== Gperftools ====
+
+To use GperfTools with Uintah on Updraft, add the following to your configure line:
+
+<pre>
+        --with-gperftools=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/Gperftools-Install/2.0/gcc4.1.2
+</pre>
+
+==== GCC 3 ====
+
+WARNING: This version of gcc is obsolete on Updraft.  Use gcc version 4 instead.
+
+==== ICC ====
+The latest version of Intel C compilers is located at:
+<pre>
+/uufs/chpc.utah.edu/sys/pkg/intel/icc/std
+</pre>
+
+In order to use the Intel compilers, you need to source one of the following shell script that defines paths and some other environment variables. This will update your path to include icc/icpc/:
+
+'''NOTE:''' - these lines now come included with the stock '''dot''' files for new CHPC accounts)
+
+<pre>
+source /uufs/chpc.utah.edu/sys/pkg/intel/icc/std/bin/iccvars.csh  (for csh/tcsh)
+source /uufs/chpc.utah.edu/sys/pkg/intel/icc/std/bin/iccvars.sh  (for ksh/bash)
+</pre>
+
+WARNING: This probably won't work.
+<pre>
+../src/configure \
+    --enable-optimize="-O3" \
+    --enable-assertion-level=0 \
+    --enable-64bit \
+    --with-mpi=/uufs/updraft.arches/sys/pkg/openmpi/std \
+    --with-hypre=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/Hypre-Install/2.7.0b/gcc4.1.2 \
+    --with-petsc=/uufs/updraft.arches/sys/pkg/scirun_tp/Uintah/PETSc-Install/3.1-p8/gcc4.1.2 \
+    --with-mkl=/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/mkl \
+    --with-visit=/uufs/updraft.arches/sys/pkg/VisIt/Install/gcc4 \
+    CC=icc \
+    CXX=icpc \
+    F77=ifort
+</pre>
+
+
+==== Compiling ====
+
+*A few updraft nodes (not yet determined which) will have local OSes (instead of net-booting) which should allow for much faster compilations.  Stay tuned for more info on this.
+
+==== Submitting the Job (PBS) ====
+
+To submit a batch job to Updraft, use the 'qsub' command.  If 'qsub' is not already in your path, then it can be found in /uufs/updraft.arches/sys/bin/.
+
+Below is a sample batch script file:
+
+<pre>
+#PBS -S /bin/csh
+#PBS -N "advect"                  
+#PBS -l walltime=00:10:00
+#PBS -l nodes=1:ppn=8
+#PBS -j oe
+#PBS -V 
+#PBS -r n
+#PBS -M <add your email address>
+#PBS -m abe
+#PBS -A uintah
+#PBS -l qos=uintah
+
+#! /bin/csh
+# name of output file
+set OUT = "out.8"
+
+# If you want permissions on the output UDA directory to be different from your standard umask,
+# then you should set a new umask here.  077 will make create a private UDA, accessible only by the
+# user.  A umask of 022 will allow group and other to read the UDA.
+umask 077
+
+# In general it is a good idea to have this section in your script
+# The purpose to to deal with a bug in the scheduler that occurs intermittently 
+# filter out one unique node name per line
+cat $PBS_NODEFILE | uniq > nodefile1
+set NODES=<tt>cat nodefile1 |wc -l</tt>
+mpirun -np $NODES -machinefile nodefile1 -nonmpi /uufs/updraft.arches/sys/pkg/uptools/std/bin/usemem 0x100000 0x100000000
+rm -rf nodefile1
+
+cd /scratch/serial/<user>/test
+
+mpirun -q 0 -t 3600 -m $PBS_NODEFILE -np 8 sus -mpi -ice advect.ups >& $OUT
+</pre>
+
+There's a sample batch script at:
+<pre>
+ /uufs/updraft.arches/sys/pkg/scirun/sampleBatchScript.ups
+</pre>
+
+Notes:
+Comments are not allowed on the lines with #PBS commands
+
+==== Scripts ====
+Some useful Uintah scripts located here:
+
+<pre>
+/uufs/updraft.arches/sys/pkg/scirun/scripts
+</pre>
+
+Please add this path to your dot file.
+
+==== Llogin ====
+
+*llogin (a script located in /uufs/updraft.arches/sys/pkg/scirun/scripts) allows the user to request N interactive nodes for X amount of time.  (FYI, llogin is just a wrapper around a qsub call.)
+
+*Example usage:
+**llogin 4 48:00:00 - requests 4 nodes for 48 hours
+**llogin 8 - requests 8 nodes for 6 hours
+**llogin - requests 1 node for 6 hours
+
+==== myqstat ====
+
+Runs 'qstat', but substitutes the user's actual name for their uuid.
+ 
+==== myw ====
+
+Runs 'w', but substitutes the user's actual name for their uuid.
+
+==== usage ====
+To get a general idea of the number of processors in use/available, run 'usage'.
+
+/uufs/updraft.arches/sys/pkg/scirun/scripts/usage
+
+==== Other Commands ====
+*To determine if a DAT (Dedicated Application Time) is occuring:
+<pre>
+> showres | grep DAT
+</pre>
+*For more info on the DAT (where Mar9_DAT.926 was returned from the 'showres' command):
+<pre>
+> mdiag -v -r Mar9_DAT.926
+</pre>
+*Change a job's parameters while the jobs waits in the queue
+<pre>
+> qalter -l {attribute to change}
+</pre>
+*Get an estimate when a job might start 
+<pre>
+> showstart {jobid}
+</pre>
+*See stat for the jobs running on the uintah qos
+<pre> 
+> showstats -q uintah
+</pre>
+*See a list of job priorities
+<pre>
+> mdiag -p 
+</pre>
+
+=== Contact: ===
+If you have questions about updraft, contact homebrew@cs.utah.edu, or CHPC Problems <problems@chpc.utah.edu>.
+
+=== Notes: ===
+
+*When compiling, if you see strange characters in the error messages on your terminal, you may be able to fix it by doing:
+<pre>
+unsetenv LANG
+</pre>
+
+*It can take 5 minutes or so for canceled jobs to be removed from the queue.
+
+*To execute a mpi run use:
+<pre>
+mpirun -m $PBS_NODEFILE -np ............
+</pre>
+
+It is _highly_ recommended that you limit your core files to 0 bytes. 
+Add the following to your .cshrc file
+<pre>
+#Uintah users
+limit coredumpsize 0  <<---- Add this line
+
+
+# Get out if terminal is not interactive or we're a root
+{| border=1 class="simple"
+! $?TERM == 0) then
+|}
+
+    exit
+endif
+</pre>
+
+=== Misc Information: ===
+*Updraft hardware problem log: https://wiki.chpc.utah.edu/display/CHPC/Node+Health+Tracking
+*showq -r
+*checkjob -v <job#>
+*mdiag -q
+**Lists the QOS options
+*qsub -l nodes=4:ppn=8,qos=preemtable
+**qos => preemptable, uintah, bigrun
+*diagnose -f
+*Note that when using multiple nodes/procs on updraft, one may get an "cannot connect" error when cntrl-c'ing out of a job then trying to restart interactively.  This problem can be resolved with the following bash command that will wipe any leftover sus from the nodes: 
+<pre>
+for i in <tt>cat $PBS_NODEFILE |uniq</tt>; do echo $i; ssh $i "killall -9 sus"; done 
+</pre>
+
+=== Multi-thread: ===
+
+==== Configure ====
+You need to link uintah with a thread-safe build of MPI library, by using "--with-mpi=<path_to_mpi_lib>". CHPC have built three MVAPICH2-s, with GNU, PGI and Intel, they are in
+/uufs/updraft.arches/sys/pkg/mvapich2/1.7
+/uufs/updraft.arches/sys/pkg/mvapich2/1.7p
+/uufs/updraft.arches/sys/pkg/mvapich2/1.7i
+
+
+==== Submitting Job ====
+
+You have to set two environment variables are set for each process:
+MV2_ENABLE_AFFINITY=0
+IPATH_NO_CPUAFFINITY=1
+
+As CHPC qsub currently doesn't support "-N" to define how many process per node.
+You also need to manually generate a new MPI machine file to match the number of MPI process per node you requested.
+If you use one MPI process per node, machine file need to have one node per line.
+
+Below is a sample batch script file to submit :
+
+<pre>
+#PBS -S /bin/csh
+#PBS -N "test"                  
+#PBS -l walltime=00:10:00
+#PBS -l nodes=2:ppn=8
+#PBS -j oe
+#PBS -V 
+#PBS -r n
+#PBS -M <your_email>
+#PBS -m abe
+#PBS -A uintah
+#PBS -l qos=uintah
+
+#! /bin/csh
+# name of output file
+set OUT = "out.16"
+
+# If you want permissions on the output UDA directory to be different from your standard umask,
+# then you should set a new umask here.  077 will make create a private UDA, accessible only by the
+# user.  A umask of 022 will allow group and other to read the UDA.
+umask 077
+
+source /uufs/updraft.arches/sys/pkg/mvapich2/1.7/etc/mvapich2.csh
+set MV2_ENABLE_AFFINITY=0
+set IPATH_NO_CPUAFFINITY=1
+
+#convert machine file to one node per line
+cd ~/uintah/tests
+cat $PBS_NODEFILE | uniq > nodefile.$OUT
+
+mpirun -n 2 -machinefile nodefile.$OUT ./sus -mpi -nthreads 8 RMCRT_test_1L.ups >& $OUT
+
+rm -f nodefile.$OUT
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,240 @@
+
+'''Updated: 07/28/2015'''
+
+[[PageOutline(2-6,,inline)]] 
+
+
+-----
+
+=== Mira ===
+
+Mira is an IBM Blue Gene/Q supercomputer at the Argonne Leadership Computing Facility, and is equipped with 786,432 cores, 768 terabytes of memory and has a peak performance of 10 petaflops. Mira’s 49,152 compute nodes have a PowerPC A2 1600 MHz processor containing 16 cores, each with 4 hardware threads, running at 1.6 GHz, and 16 gigabytes of DDR3 memory. A 17th core is available for the communication library. 
+
+'''Mira System Configuration'''
+
+*Architecture: IBM BG/Q
+*Processor: 16 1600 MHz PowerPC A2 cores
+*Cabinets: 48
+*Nodes: 49,152
+*Cores/node: 16
+*Total cores: 786,432 cores
+*Memory/node: 16 GB RAM per node
+*Memory/core: 1 GB
+*Interconnect: 5D Torus Proprietary Network
+*Speed: 10 PF
+*Square Footage: 1,632 sq feet
+
+-----
+
+=== 2015 ALCC Project ===
+
+For information about the 2015 PSAAP II ALCC Project, please look [http://ccmscwiki.sci.utah.edu/wiki/ALCF_Mira here].
+
+-----
+
+=== 2014 ALCC Project ===
+'''Large-Scale Turbulent Clean Coal Combustion''' <br>
+
+'''<u>Allocation Hours at ALCF</u>: ''10 Million''''' <br>
+'''<u>Project Name</u>: ''CleanCoal''''' <br>
+'''<u>PI</u>: ''Martin Berzins''''' <br>
+'''<u>Research Domain</u>: ''Chemistry'''''
+
+Domestic coal offers the potential for reaching secure inexpensive sources of fuel for at least many hundreds of years but only if new technologies are used to extract and utilize this energy resource in ways that protect the environment. Breakthroughs in clean energy can provide benefits to the economy, security, environment, and jobs. Energy research and advancements will be revolutionized by simulation-based science. Exascale simulation science offers the potential for not only discovering new technologies but for more rapidly implementing new inventions at a scale sufficient to displace or augment existing energy options. This work supports code development for enabling full machine utilization (CPU and GPU) of the largest possible Large Eddy Simulations for oxy-coal boiler modeling. The outcome of this project will be an important step towards enabling petascale simulated guided design for next-generation oxy-coal boilers for clean energy.
+
+'''Project Directory:''' /gpfs/mira-fs0/projects/CleanCoal
+
+Please see [http://www.alcf.anl.gov/projects/large-scale-turbulent-clean-coal-combustion Clean Coal Project] on the ALCF web site.
+
+For more info on '''data storage, file systems and quotas''' please visit [http://www.alcf.anl.gov/user-guides/bgq-file-systems Here] <br>
+
+-----
+
+=== 2014 INCITE Project ===
+'''Solving Petascale Public Health and Safety Problems Using Uintah''' <br>
+
+'''<u>Allocation Hours at ALCF</u>: ''200 Million''''' <br>
+'''<u>Project Name</u>: ''Uintah_Safety''''' <br>
+'''<u>PI</u>: ''Martin Berzins''''' <br>
+'''<u>Research Domain</u>: ''Chemistry'''''
+
+Researchers at the University of Utah are addressing two separate public health and safety concerns with this project: (1) improving air quality in the San Joaquin Valley of California and (2) minimizing the damage caused by an unintentional detonation of a large array of explosive devices. The 2014 INCITE allocation matches the fourth year of a National Science Foundation PetaApps project aimed at solving health and safety problems with the Uintah Computational Framework (a set of software components and libraries that facilitate the solution of partial differential equations on structured adaptive mesh refinement grids).
+
+The portion of this research focused on explosives is motivated by a 2005 semi-truck accident in which 36,000 pounds of seismic boosters ignited and detonated, destroying a section of Utah state highway and adjacent railway. Researchers will use Mira to examine explosive devices to prevent the transition from a low-violence deflagration (thermal combustion) to an extremely violent detonation. Petascale simulations are required to investigate the different packing arrangements and storage techniques that can be used to stop such transitions. The results of this research will help improve the safe storage and transport of explosive devices.
+
+'''Project Directory:''' /gpfs/mira-fs0/projects/Uintah_Safety
+
+Please see [http://www.alcf.anl.gov/projects/solving-petascale-public-health-and-safety-problems-using-uintah Uintah-Saftey Project] on the ALCF web site.
+
+For more info on '''data storage, file systems and quotas''' please visit [http://www.alcf.anl.gov/user-guides/bgq-file-systems Here] <br>
+
+-----
+
+=== ALCF BG/Q Documentation and Resources ===
+
+'''Extensive BQ/Q Documentation from the Argonne website (Please look this over in detail)'''<br>
+[https://wiki.alcf.anl.gov/parts/index.php/Blue_Gene/Q BQ/Q Documentation]
+
+'''Web-based IBM Redbook for Blue Gene/Q Application Development'''<br>
+[http://www.redbooks.ibm.com/redpieces/abstracts/sg247948.html IBM BG/Q Redbook]
+
+
+-----
+
+=== Setting up the Environment ===
+The key thing to know is that the ALCF BQ/Q systems use the '''SoftEnv''' system to manage packages, paths, etc the way other systems use modules. '''SoftEnv''' is used to control system path, and other environment variables required to run application software on the BG/Q.<br>
+More information on the [http://www.mcs.anl.gov/hs/software/systems/softenv/softenv-intro.html SoftEnv system ].
+
+Some example '''.soft''' files:
+
+'''NOTE:''' When first starting out, it is best to use the GCC environment.
+
+'''GCC Environment'''
+<pre>
++mpiwrapper-gcc
++ddt
++hpctoolkit
++cmake
++os_paths
++utility_paths
+@default
+</pre>
+
+'''IBM XL Environment'''
+<pre>
+@ibm-compilers-default
++mpiwrapper-xl.ndebug
++ddt
++hpctoolkit
++cmake
++os_paths
++utility_paths
+@default
+</pre>
+
+'''NOTE:''' With the '''"@default"''' as the last line, the ENV settings, paths, etc then come '''before''' the '''"@default"''' software stack.
+
+-----
+
+=== Building Uintah ===
+
+'''NOTE:''' When first starting out, it is best to use the GCC environment, as the XL compilers seem to be finicky.
+
+==== 3rd Party Library Requirements ====
+The only 3p libs not available on the Mira system are:
+
+*hypre
+*libxml2
+
+'''GCC''' and '''XL''' builds of these libraries ('''hypre-2.9.0b''' and '''libxml2-2.7.2''') are available in each respective project directory, e.g.:
+
+'''<u>GCC</u>'''
+<pre>
+/gpfs/mira-fs1/projects/SoPE/utah/pkgs/gcc
+</pre>
+
+'''<u>XL</u>'''
+<pre>
+/gpfs/mira-fs1/projects/SoPE/utah/pkgs/xl
+</pre>
+
+-----
+
+==== GNU Compilers ====
+Configure line to build Uintah with GCC compilers and MPI wrappers.<br>
+'''NOTE:''' Although the Uintah build system has support for the BG/Q XL compilers, the GCC compilers are probably the safest bet.
+<pre>
+../src/configure \
+    --with-mpi=built-in \
+    --with-boost=/soft/libraries/boost/1.55.0/cnk-gcc-4.7.2/current \
+    --with-hypre=/gpfs/mira-fs1/projects/SoPE/utah/pkgs/gcc/hypre \
+    --with-libxml2=/gpfs/mira-fs1/projects/SoPE/utah/pkgs/gcc/libxml2 \
+    --with-zlib=/soft/libraries/alcf/current/gcc/ZLIB \
+    --with-blas=/soft/libraries/alcf/current/gcc/BLAS64 \
+    --with-lapack=/soft/libraries/alcf/current/gcc/LAPACK64 \
+    --enable-arches \
+    --enable-wasatch \
+    -enable-wasatch_3p \
+    --enable-optimize='-g -O2' \
+    --enable-static \
+    CC=mpicc \
+    CXX=mpicxx \
+    F77=gfortran
+</pre>
+
+-----
+
+==== IBM XL Compilers ====
+Configure line to build Uintah with XL compilers and MPI wrappers.<br>
+'''NOTE:''' The XL compilers will give slightly better (e.g. 10-15%) performance over the GNU compilers. The Uintah build system has added support for BG/Q XL compilers.
+<pre>
+../src/configure \
+    --with-mpi=/bgsys/drivers/ppcfloor/comm/xl.ndebug \
+    --with-hypre=/gpfs/mira-fs0/projects/Uintah_Safety/pkgs/xl/hypre \
+    --with-libxml2=/gpfs/mira-fs0/projects/Uintah_Safety/pkgs/xl/libxml2 \
+    --with-zlib=/soft/libraries/alcf/current/xl/ZLIB \
+    --with-blas=/soft/libraries/alcf/current/xl/BLAS64 \
+    --with-lapack=/soft/libraries/alcf/current/xl/LAPACK64 \
+    --without-fortran \
+    --enable-optimize='-g -O2' \
+    --enable-static \
+    CC=mpixlc_r \
+    CXX=mpixlcxx_r
+</pre>
+
+-----
+
+=== Job Submission ===
+Please see the ALCF web page on [http://www.alcf.anl.gov/user-guides/queueing-running-jobs Queueing & Running Jobs] <br>
+Information on Mira [http://www.alcf.anl.gov/user-guides/job-scheduling-policy-bgp-systems Job Scheduling Policy] <br>
+Queueing and running on BG/Q [http://www.alcf.anl.gov/user-guides/queuing-and-running-bgq-systems-faq FAQ] <br>
+
+'''An example command line submission:'''
+<pre>
+qsub -A SoPE -t 01:00:00 -n 16384 --mode c1 -O large++.threaded.16.16384.262144 \
+-M ahumphrey@sci.utah.edu --env BG_SHAREDMEMSIZE=32MB:PAMID_VERBOSE=1 --env SCI_DEBUG=ComponentTimings:+ \
+/gpfs/mira-fs1/projects/SoPE/utah/uintah/opt-arches/StandAlone/sus -mpi -nthreads 16 ./input.ups
+</pre>
+
+-----
+
+=== Querying Allocation Usage ===
+'''Clusterbank (cbank)''' is the accounting system used within the ALCF. It tracks project allocations, usage charges, and refunds. '''Clusterbank''' allows queries to the balance and expiration for project allocations.
+
+To query an allocation, use: '''cbank allocation -p PROJECT_NAME'''
+
+<u>Example</u>
+<pre>
+[humphrey@miralac1 ~]$ cbank allocation -p Uintah_Safety
+#    End        Resource Project            Jobs       Charged     Available
+---- ---------- -------- --------------- ------- ------------- -------------
+684  2015-01-01 mira     Uintah_Safety       184     9343110.3   190656889.7
+                                         ------- ------------- -------------
+                                             184     9343110.3   190656889.7
+Units are in core hours.
+</pre>
+
+If you're associated with more than one project on Mira, and would like on overall summary, use: '''cbank list'''
+<pre>
+[humphrey@miralac1 medium]$ cbank list
+Name               Jobs         Charged       Available
+--------------- ------- --------------- ---------------
+Uintah              136             0.0             0.0
+SC13_prep           770      20117599.6             0.0
+Uintah_DD13         481      13747584.6             0.0
+Uintah_Safety      2267     170519033.2             0.0
+CleanCoal          1177      11834295.2             0.0
+SoPE                 39        918341.4     126081658.6
+                ------- --------------- ---------------
+                   4870     217136853.9     126081658.6
+Units are in core hours.
+</pre>
+
+-----
+
+=== Data Transfer ===
+Please see the ALCF web page on [http://www.alcf.anl.gov/user-guides/data-transfer Transfering Data to/from ALCF] <br>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

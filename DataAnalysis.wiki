@@ -1,0 +1,61 @@
+
+
+Below are some tools that will help with analyzing the data that is created by Uintah.
+
+*Command Line Based Data Archive Interrogation  
+**[[puda| puda - Uda Querying Tool]] <br>
+**Line Extract
+
+*SUS Output Analysis Scripts
+
+The ''extractScalingData'' and ''execsummary'' scripts are useful for analyzing the textual output that is generated when running ''sus''.  Below is a brief description:
+
+<pre>
+.../src/scripts/extractScalingData  <sus_output.1, sus_output_2, sus_output_3 >
+
+#<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>
+#  This script parses the output file from sus and
+#  generates a data file used for scaling plots
+#  It computes the mean time per timestep and the average
+#  TaskWaitCommTime, TaskExec, TaskLocalComm
+#
+#  usage:
+#      extractScalingData  <sus_output.1, sus_output_2, sus_output_3 >
+#
+#<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>
+
+
+You may need to edit the script to adjust the "startTimestep" and "endTimestep"
+
+It will create the files scalingData, and aveComponentTimes if you had SCI_DEBUG ComponentTimings enabled.
+
+For the strong scaling plot run:
+
+gnuplot .../src/scripts/ICE/plotScaling.gp
+
+You'll need to massage this script and adjust the labels and xtics. It will generate
+a plot that is good for internal consumption.  For professional looking plots we have other gnuplot scripts.
+
+In addition, to look at the scalability of hypre use:
+
+/src/scripts/extractSolverScalingData <sus_output.1, sus_output_2, sus_output_3 >
+
+#<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>
+#  This script parses the output file from sus and
+#  generates a data file used for scaling plots.  The data file is layed out
+#
+#  fileName  MPIprocs threadsPerMPI totalThreads startWallTime endWallTime  totalSolve+SetupTime totalSolveTime AveTimePerTimeStep  aveTotalSolve+setup aveSolveTime
+#    1         2         3             4 5 6                7 8                9 10               11
+#  usage:
+#      extractSolverScalingData  <sus_output.1, sus_output_2, sus_output_3 >
+#
+#<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>
+
+It creates the file "sortedData."  This script may be a little dusty and if
+the output format from sus has been modified we'll need to update it.
+If these scripts don't "just work" please let us know and provide the output files.
+</pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

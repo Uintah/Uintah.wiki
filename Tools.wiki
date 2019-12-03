@@ -1,0 +1,16 @@
+
+*Uintah
+**[[puda| puda - Uda Querying Tool]] <br>
+**[[MallocTrace| MallocTrace - Memory Usage Tool]]
+**[[PAPI| PAPI (Performance API)]] - Uintah PAPI Instrumentation to use hardware counters for performance/FLOP measurement
+**[[Threaded_MPI_Scheduler]] - Using Uintah's Unified (Threaded-MPI) Scheduler
+**[[gperftools| Gperftools]] - Using Google performance tools to analysis CPU usage, memory usage and check memory leaks
+**[[Kokkos]] - Using the Kokkos performance portability library within Uintah
+
+*General
+**[[screen| Screen]] - Persistent terminal program
+**[[TotalView| TotalView]] (on Updraft) - parallel/distributed debugging tool
+
+
+
+{{TracNotice|{{PAGENAME}}}}

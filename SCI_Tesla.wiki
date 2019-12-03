@@ -1,0 +1,88 @@
+
+
+== Tesla Cluster at the SCI Institute ==
+
+'''NOTE: The version of Uintah discussed in this document does not yet have support for ''ARCHES'' or ''Wasatch'' components.'''
+
+=== About ===
+
+At the [http://www.sci.utah.edu/ Scientific Computing and Imaging (SCI) Institute] at the [http://www.utah.edu/ University of Utah] an initiative to be a [http://www.sci.utah.edu/nvidia-coe.html NVIDIA CUDA Center of Excellence] may be spearheaded by a coupling the [http://www.uintah.utah.edu/ Uintah Computational Framework (UCF)] as well as other [http://www.sci.utah.edu/research/gpu.html GPU research at the University] with a nVidia GPU cluster located at the SCI Institute.  The 64 nodes and 32 GPU cards that power this cluster provide a powerful playground with which to test the beginnings of the GPU capable version of the UCF.  The following sections describe the necessary steps towards utilizing this resource for research with UCF.  More information about the Uintah GPU initiative may be found [http://www.uintah.utah.edu/trac/wiki/GPU-dev here].
+
+In order to use the Tesla Cluster at SCI one must be a University of Utah employee or student and have a SCI user account.  Furthermore, one must be logged in through one of the SCI enabled machines.  From one of these machines, one may connect to the cluster head node named '''mcp.sci.utah.edu'''.  The following sections describe the options for using Uintah on the cluster as well as how to launch parallel jobs.
+
+=== Global Installations ===
+
+Global versions of several tools are installed on the cluster at '''/usr/sci/cluster/Uintah'''.  Within this directory there are optimize and debug enabled builds of Uintah in '''opt''' and '''dbg''' respectively.  Also in the global installation folder are the '''VisIt''' and '''scripts''' folders.  The scripts folder contains one particularly useful script called '''buildUintah.sh''' which when run from a directory will download the source code and proceed to build a GPU enabled version of Uintah with both optimized and debug builds.  The '''VisIt''' folder contains an installation of VisIt version 2.4 which may be linked against when building a personal copy of Uintah.  The following section describes building a personal copy of Uintah.
+
+A global scratch directory is available at '''/usr/sci/cluster''' where a user may create a directory, preferably their user name, and run larger simulations.  More information can be found in the section '''Batch Scheduler''' below.
+
+
+=== Uintah Build ===
+
+If one desires a local build, a GPU enabled version of Uintah may be compiled with:
+
+
+<pre>
+
+svn co https://gforge.sci.utah.edu/svn/uintah/branches/gpu_dev/src src
+
+mkdir opt
+cd opt
+
+export PATH=$PATH:/usr/sci/cluster/Uintah/VisIt/cmake-2.8.3/bin:/usr/sci/cluster/Uintah/CUDA/cuda/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/usr/sci/cluster/Uintah/CUDA/cuda/lib64:/usr/sci/cluster/Uintah/CUDA/cuda/lib
+
+../src/configure --enable-64bit --enable-optimize \
+                 --with-mpi=/usr/mpi/gcc/openmpi-1.4.1 \
+                 --with-visit=/usr/sci/cluster/Uintah/VisIt/visit2.4.0/src \
+                 --with-hypre=/usr/sci/cluster/Uintah/HYPRE/build \
+                 --with-lapack=/usr/sci/cluster/Uintah/LAPACK/build \
+                 --with-blas=/usr/sci/cluster/Uintah/LAPACK/build \
+                 --with-cuda=/usr/sci/cluster/Uintah/CUDA/cuda --with-cuda-sdk=/usr/sci/cluster/Uintah/CUDA/NVIDIA_GPU_Computing_SDK \
+                 CC=gcc CXX=g++ F77=gfortran \
+                 USE_ARCHES=no USE_WASATCH=no
+
+</pre>
+
+In order to run MPI programs, the path must be modified:
+
+<pre>
+export PATH=$PATH:/usr/mpi/gcc/openmpi-1.4.1/bin/
+</pre>
+
+
+
+=== Batch Scheduler ===
+
+The Tesla cluster uses a [http://www.clusterresources.com/products/mwm/ Moab] Scheduler with a [http://www.clusterresources.com/pages/products/torque-resource-manager.php TORQUE/PBS] resource manager.  As such a standard Batch script is necessary to schedule a job.  An example is as follows:
+
+<pre>
+
+#!/bin/bash
+#PBS -l nodes=1:ppn=8,pmem=2GB,walltime=24:00:00
+#PBS -N uintah_test
+#PBS -m abe
+#PBS -M username@sci.utah.edu
+
+OUTPUT=sus.out
+cd /usr/sci/cluster/username/$PBS_JOBID
+
+mpirun -np 8 sus input_file > $OUTPUT
+
+</pre>
+
+Of interest are the 'nodes' and 'ppn'.  Nodes is a value between 1 and 60 and PPN is a value between 1 and 8 defining how many nodes total and how many cores per node are to be used.  A default 'walltime' of 1 hour is used if none is specified, and the 'pmem' variable is optional.  The script uses the unified scratch space available to the cluster.  The directory "username" in the script above may need to be created the first time you run the script.  Beware this space is not backed up and not persistent.
+
+The cluster can be used interactively as well.  To use this functionality, one must merely execute the command:
+
+<pre>
+qsub -I -l nodes=tesla5
+</pre>
+
+=== References === 
+
+For More information, visit the [https://portal.sci.utah.edu/en/ SCI Portal Cluster Page].
+
+
+
+{{TracNotice|{{PAGENAME}}}}

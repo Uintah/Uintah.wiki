@@ -1,0 +1,22 @@
+
+== Uintah - Code Performance and Profiling ==
+
+=== Introduction ===
+To help identify portions of Uintah with potential for optimization efforts, this page was created.  Performance results as well as profiling results will be presented, in order to track what sort of optimizations incur the best speedup of code.  This effort is intimately tied to the UintahX GPU support development and will likely have much crossover.
+
+<br>
+'''To get back to the Uintah GPU development effort, follow this link: http://www.uintah.utah.edu/trac/wiki/GPU-dev'''
+
+=== ICE and MPMICE ===
+
+Pre-optimization breakdown of total time spent in each method is seen in the following figures.
+
+For ICE:
+[[Image(ICE.png)]]
+
+For MPMICE:
+[[Image(MPMICE.png)]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,19 @@
+
+== Common Problems ==
+
+=== Compilation ===
+*gmake: *** No rule to make target <tt>/uufs/crsim.utah.edu/sys/pkg/mpich/1.2.6/include/mpi.h', needed by </tt>Packages/Uintah/StandAlone/tools/extractors/timeextract.o'.  Stop. 
+** This is usually caused by one of two issues:
+*** 1) The code is being (re-)compiled on a different machine then it originally was compiled on.
+*** 2) The library has been moved/deleted/updated.
+** You should check to see if the referred to file (/uufs/crsim.utah.edu/sys/pkg/mpich/1.2.6/include/mpi.h) actually exists.  You can try to solve the problem by:
+*** 1) rm Packages/Uintah/StandAlone/tools/extractors/timeextract*
+*** 2) (at the top of the binary directory) ../src/scripts repair mpi.h
+
+
+=== Execution ===
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,135 @@
+
+== Uintah Release Information ==
+
+== Uintah Formal Release Proposal ==
+
+=== Motivation ===  
+ 
+Widespread software adoption depends on three factors:   
+
+*provides a solution to a problem
+*easy to install 
+*well supported  
+
+Absent the first attribute, users interested in experimenting must find the software easy to install and use, plus have documentation that describes extensions and modifications to the software.  Users that are convinced the software can solve their problems are willing to put up with deficiencies in installation procedures and usability. 
+
+It is the aim of this proposal to release Uintah to the general public with regularly scheduled updates that encourage easy installation for both workstations and clusters.  With improved documentation highlighting the capabilities and extensibility of Uintah, we hope to encourage the development of a Uintah user/developer ecosystem that extends beyond the CSAFE core group present at the University of Utah.
+
+=== Fundamental Goals ===
+
+*Improve the installation process for workstations and clusters
+*Create documentation for existing Uintah components as well as improve documentation on how to extend Uintah.
+*Improve the visibility of Uintah 
+*Have 6 month formal releases
+
+=== Specific Implementation Plans and Work Effort ===
+
+*Develop a unified web presence that centralizes our wiki, code repository, bug tracking, installation instructions, mailing lists, etc.  -- 2 weeks to develop web site and move existing wiki information over.
+
+*Repackage the Uintah software to only provide Uintah, eliminate SCIRun and other visualization packages.  Bundle SCIRun and RTRT as a separate visualization tools.  -- 1 month to 6 weeks
+
+*Document each of the major Uintah components: Arches, MPM, ICE, and the framework -- 2 months
+
+*Improve the installation process -- test installation on major Linux distributions, MacOSX.  Provide rpms and deb packages for Uintah plus other external thirdparty libraries, i.e. petsc, hypre.  Provide a Live CD of Uintah. -- 1 month
+
+*Improve the visibility of Uintah through announcements on NA-Digest, and other free software, science oriented websites.  -- 1 day
+
+*Develop a gallery of movies that demonstrate Uintah's capabilities. -- 1 month and would be part of the documentation phase
+
+*Release updated versions every 6 months.
+
+=== Centralized Web Presence ===
+
+Register a site such as www.uintah.org that centralizes the wiki, bug tracking, and source code management using the lightweight project management framework [http://trac.edgewall.org/ trac].  From this starting off point users will have access to installation instructions, movies/videos of innovative applications of Uintah, read only access to our svn repository, regression testing, etc.  Accounts can be set up to grant/limit access as needed.
+
+Two mailing lists will be set up called uintah-user, and uintah-developer which will focus on the end user and developer.  Outside users and developers will be encouraged to participate to help build the Uintah ecosystem.  The mailing lists will provide a medium for outside contributors to influence the direction of future releases.
+
+=== Repackage Uintah ===
+
+Restructure the Uintah code base by separating out the visualization components from computational components.   Provide an easy way to build both SCIRun and RTRT/Manta that can read Uintah data.  SCIRun and RTRT/Manta have a certain appeal to long time developers and users, so there must be an easy way to build these essential tools while still encouraging the use of VISIT as a long term visualization resource.
+
+The separation of legacy visualization tools reduces the external library dependencies and source code for users just interested in Uintah.  The standard third party library that must be installed as part of SCIRun/Uintah will no longer be required if installing just Uintah.  Certain core routines used in both Uintah and SCIRun will be duplicated as part of the separation process, but active development will take place only within Uintah.
+
+Benefits to the restructuring include the following:
+*simpler configure scripts
+*smaller source tree where active development takes place
+*elimination of confusing notion of SCIRun Packages
+*reduce dependencies on external libraries
+*encourage the use of VISIT as a long term visualization toolkit
+
+Downsides to restructuring include the following:
+*significant development work to allow for the seemless transition to the new distribution model
+*duplication of some key routines possibly mitigated by providing a separate library that is shared by both Uintah and SCIRun/RTRT
+
+=== Documentation of Components and Framework ===
+
+
+Documentation for the following:
+
+*Core Components: 
+** Arches
+** ICE
+** MPM
+** MPMICE
+*Framework Components:
+*Developers Guide:
+*Users Guide:
+*Visualization Guide:  VISIT
+
+Within each component, a description of the algorithms defining the component plus a comprehensive listing of the various input parameters.  This is potentially an enormous job, but is essential for wider adoption both in the academic and research communities as well as the commercial sector.
+
+A developers guide has been started but needs to be extended to show how a new component can be implemented with the Uintah libraries.
+
+As part of the documentation effort, movies of various simulation capabilities will be made and highlighted on the web site.  Outside users/developers will be encouraged to contribute movies and other visually graphics that highlight the ongoing capabilities of Uintah.
+
+=== Improving the Install Process ===
+
+The primary impediment to installing Uintah is due to non-standard locations and non-standard build options for certain important libraries including MPI, Petsc, and Hypre.  For clusters, the location of these libraries varies widely.  Fortunately, the Uintah installation procedure offers suitable directives for the user to indicate where the libraries are installed.  In addition, some clusters default to compilers that are not commonly used by the Uintah team so the configuration script needs to be tweaked for these various compilers.  
+
+For certain Linux distributions, i.e. Debian and Ubuntu, the install process is very straightforward, as the OS provides all the external libraries that are needed to install Uintah.  However, for other distributions, users are often required to install essential libraries that are not bundled with the system.  To overcome this issue, detailed instructions can be provided for the major Linux distributions including RedHat, CentOS, Suse, etc as well as providing explicit build instructions for Mac OSX for the external libraries.  
+
+Detailed install guides, recommendations and rules of thumb will be provided for compiling third party libraries including petsc, hypre and mpi.  Assess the possibility of providing RPMS for these packages for the major Linux RPM based distributions. 
+
+Develop a comprehensive testing/installation strategy for Linux and MacOSX.  Currently, MacOSX installation needs more attention to bring it on par with standard Linux installs. Debian is the easiest Linux distribution to install Uintah on, since it provides all the external libraries that are required by Uintah.  
+
+Cluster configuration and installation is a bit of a black art which is very dependent on what mpi implementation and other external libraries are installed.  In addition, the choice of default compilers has a significant impact on how easily Uintah is installed.  Our configure process has been extended to accommodate a wide range of compilers and external libraries, but it will be extended to support more configurations as needed.  We will investigate how other successful high performance libraries (petsc,hypre, blas, lapack, etc) are supported on a wide range of mpi implementations, compilers, etc.
+
+Develop a 'Live' bootable CD that packages Uintah and VISIT to allow for testing and experimentation.  The bootable CD will also have the ability to do a complete install of base OS and Uintah if desired.
+
+=== Improving Uintah Visibility === 
+ 
+
+Things that will encourage Uintah to be more widely adopted:
+
+*Advertise -- NA Digest, source forge, talks
+*Include movies/videos of a various simulation capabilities of Uintah.
+*Excellent documentation primarily through wiki pages
+*Mailing lists for both end users and developers
+*Ease of installation and availability on major platforms (Linux, MacOSX, Windows??)
+*Organize workshops and training -- road show, possible TeraGrid on-line training
+
+=== Periodic Release Schedule ===
+
+Develop a 6 month release schedule that have identifiable goals for upcoming releases.  It is likely that the above mentioned items will not go into the first release, but a subset of the items should be prioritized and implemented so that a first good impression can be made for new and existing users.
+
+=== Timeline ===
+
+
+March 1, 2009 -- Release Uintah.tar.gz and make announcements on various sites such as NA-Digest, etc.
+
+
+Feb 20, 2009 -- Ensure that code compiles and builds on the released versions of all major Linux platforms and MacOSX
+
+Feb 15, 2009 --  Freeze the code base and make debs,rpms and tarball.
+
+
+
+Feb 1, 2009 -- All documentation provided for various components
+
+Jan 15, 2009 -- Website revamped with wiki and other documentation
+
+Dec. 20, 2008 -- Refactor out Uintah from the SCIRun code base
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,351 @@
+
+== Overview ==
+
+VisIt can help you explore your data and calculations while the Uintah simulation is running, i.e. In-Situ. This page describes the overall functionality and how to connect VisIt to Uintah to visualize data in-situ.
+
+The goal of performing in-situ analysis and visualization is to allow the user to explore all aspects of the simulation.  With post processing analysis and visualization one can explore the simulation mesh and values that were saved to disk. In-situ allows one to go further. For instance, not every variable is/can be saved to disk, but when running in-situ all simulation variables are accessible (including intermediate variables scrubbed from the data warehouse). The draw back is that only the previous and current values are available (currently the infrastructure only access the current values). 
+
+The resent work has focused on a better connection to the global simulation variables and the runtime performance values.  These values include:
+
+Time based (time step, next time step, time step factor, etc)
+
+Mesh based (AMR, number of levels, number of patches, etc.)
+
+Problem spec (initial values, solution order, etc.)
+
+Operational (output and dump file frequency)
+
+Runtime analysis variables (min, max, std. dev, etc)
+
+Runtime performance values (memory, I/O, task time, mpi timing, etc). 
+
+In the case of the runtime performance values it is also possible to analyze and visualize them on a rank by rank basis.  
+
+The over reaching goal of the above is to provide a simulation dashboard that the user can use for tasks such as visual debugging or computational steering. In what follows is a description of the needed coding, linking, and running of Uintah with VisIt.
+
+
+
+
+== Uintah modifications ==
+
+When building Uintah one needs to point Uintah to an installed version of VisIt via the --with-visit flag. If you are using a precompiled version of VisIt verify the path for both VisIt and the MPI being used.
+
+Example Uintah configure arguments for ash.chpc.utah.edu:
+
+module add mvapich2/2.2.g
+
+../src/configure --with-mpi=builtin --with-visit=/uufs/chpc.utah.edu/sys/installdir/VisIt/install/current/linux-x86_64/libsim/V2 ''<other args>''
+
+After configuring, make Uintah as normal. '''''Note the version of MPI used by Uintah must the same version of MPI used by VisIt.''''' 
+
+== Running Uintah on the remote server ==
+
+When Uintah is built with VisIt support ''sus'' will have some VisIt specific command line arguments:
+
+<pre>
+-visit <filename> : Create a VisIt .sim2 file and perform VisIt in-situ checks
+</pre>
+
+<pre>
+-visit_connect : Wait for a visit connection before executing the simulation
+</pre>
+
+<pre>
+-visit_comment <string> : An optional string about the simulation that will be displayed in the VisIt Simulation Window. The default comment is the simulation title from the UPS file.
+</pre>
+
+<pre>
+-visit_dir <directory> : Top level directory path for the VisIt installation. This path will override the path used when configuring Uintah using the --with-visit option.
+</pre>
+
+<pre>
+-visit_option <string> : Optional args for the VisIt launch script
+</pre>
+
+<pre>
+-visit_trace <filename> : Trace filename for VisIt's Sim V2 function calls
+</pre>
+
+<pre>
+-visit_ui <filename> : Use the named Qt GUI file instead of the default.
+</pre>
+
+In general, one only needs to use the ''-visit'' option as the additional arguments are optional or for debugging. The ''-visit'' option is followed by a ''filename'' that will be used to create a very small text file that tells VisIt how connect to Uintah. This file will be written in the user's home directory in ~/.visit/simulations and will be named with a time followed by Uintah.''filename''.sim2, i.e. 001447802639.Uintah.riemann.sim2. The time and filename allows one to distinguish between multiple running simulations. 
+
+At the end of the main time loop in the AMR simulation controller Uintah will check for and respond to messages from VisIt.
+
+''Sus'' may be run interactively or in batch mode. Once ''sus'' completes it will automatically disconnect from VisIt and delete the .sim2 file. At which point it will not be possible to update any VisIt plots.
+
+== Running VisIt on the local machine ==
+
+One starts VisIt normally on their local machine and connects to the remote server where Uintah is running. Instead of opening a Uintah (UDA) database one instead opens the .sim2 file created by Uintah that is located in the user's home directory in ~/.visit/simulations. Opening the .sim2 file will connect VisIt to the associated running Uintah simulation.
+
+'''Note: On Linux we have found that library paths are not always passed along properly. As such, VisIt will not connect because ''dlopen'' calls will fail. To fix this issue one can add the the VisIt library path to their LD_LIBRARY_PATH. On machines using ''module'' just load VisIt.'''
+
+Once VisIt has connected to Uintah one can create plots and perform most other functions with VisIt as if a remote database was opened. '''Note: the meta-data being supplied to VisIt by Uintah will be updated at each time step and may have side affects.''' '''We have found issues when running AMR simulations with more ranks than patches.'''
+
+=== Simulation Window ===
+
+To control the Uintah simulation one can open VisIt's Simulation Window via the menu ''File'' -> ''Simulation''. Initially the window will be blank. Once VisIt has connected to Uintah and the AMR simulation controller has reached the end of the main time loop the window will be filled in with information on the simulation and Uintah specific simulation commands.
+
+The Simulation Window is divided up into two main areas. The top of the window, called the Simulation attributes area, displays various attributes of the simulation such as its name, when it was started, the name of the computer where it is running, the number of processors, etc. Below the Simulation attributes area, one will find controls that are also present in the Compute Engines Window such as the Interrupt button and Clear cache button. The Disconnect button is specific to the Simulation Window and when clicked, VisIt will detach from the running Uintah simulation, leaving it to continue its calculation. One can later reconnect to the running Uintah simulation to check up on its progress.
+
+==== Controls Tab ====
+
+The Controls area is located below the Simulation attributes area in the Simulation Window. The Controls area displays buttons for Uintah specific commands. When a simulation is instrumented to act as a VisIt compute engine, it publishes a list of commands that it can accept later. This allows the simulation user to provide hooks that allow the user to tell the simulation to execute certain commands like writing a restart file (not implemented currently). Depending on the complexity of the commands that are exposed, VisIt could ultimately be used to steer the Uintah simulation.
+
+==== Commands ====
+
+<pre>
+Activate Custom UI - Open the custom UI window, see below.
+</pre>
+
+
+The following Uintah specific commands are currently possible:
+
+<pre>
+Stop - Stop the simulation after the completion of the current time step.
+</pre>
+
+
+<pre>
+Step - Step the simulation to next time step. If this option is selected while the simulation is running, it will stop once the current time step is finished.
+</pre>
+
+
+<pre>
+Run - Continue running the simulation.
+</pre>
+
+
+<pre>
+Save - Save the current time step. This operation can only be done when the simulation is stopped and the time step has not been saved as part of the task graph.
+</pre>
+
+
+<pre>
+Checkpoint - Checkpoint the current time step. This operation can only be done when the simulation is stopped and the time step has not been saved as part of the task graph.
+</pre>
+
+
+
+<pre>
+Unused - Not used. 
+</pre>
+
+
+<pre>
+Terminate - Terminate the simulation at the current time step and shut down normally.
+</pre>
+
+
+<pre>
+Abort - Abort the simulation by immediately issuing an ''exit(0)'' command.
+</pre>
+
+
+==== Time Cycle Ranging ====
+
+If checked plots will be updated only when the cycle is in range and matches the step. Similarly images will be generated only when the cycle is in range and matches the step. The option is useful for saving images for particular cycles.
+
+[[Image(VisIt_Uintah_Simulation.png)]] 
+
+
+==== Messages Tab ====
+
+Messages, warnings, and errors from the simulation are posted here
+
+==== Strip Charts Tab ====
+
+Strips charts of global values can be displayed over time. The last 50 time steps are displayed in the strip chart.  The variables can be selected using the menus. Currently, one can display up to five strip charts each containing five variables. The variables can be shown/hidden by clicking in the legend. The bounds is automatically reset after each entry. 
+
+==== Pick ====
+
+In pick mode the time and value with be reported as the X,Y cursor location, respectively.
+
+==== Pan / Zoom ====
+
+In Pan / Zoom the cursor can be used to pan (shift left mouse) or zoom (via a bounding box).
+
+==== Reset ====
+
+Reset the strip chart view to the current bounds.
+
+==== Clear ====
+
+Clear all values from the strip chart.
+
+==== Var menus ====
+
+The variables available to the strip charts are listed in the menus. Up to 5 variables can be displayed on each strip chart. 
+
+[[Image(VisIt_Uintah_Simulation_StripCharts.png)]]
+
+
+=== Custom UI Window (aka The Simulation Dashboard) ===
+
+The Simulation Dashboard is used to display simulation and runtime data, do computational steering, and visual debugging.  The simulation data is global data associated with the simulation, (i.e. elapsed time), whereas runtime performance data is data associated with running of the simulation (execution time, memory used, etc). The data is updated at the end of each time step. Some values may be changed by the user for computational steering or visual debugging. Note: values should only be changed when the simulation is stopped. 
+
+The Qt UI file is located in the Uintah source code and must be copied into you local ./visit/ui directory
+
+<pre>
+cp ./Uintah/trunk/src/VisIt/libsim/uintah.ui ~/.visit/ui
+</pre>
+
+==== Simulation Info Tab ====
+
+This tab presents information about the simulation.
+
+==== Time Info ====
+
+Current time step (cycle) and simulation time state information. The maximum values maybe changed. 
+
+Clamp time to output: When checked, clamp the simulation time so match the output interval.
+
+End execution at max time: When checked, end the simulation at the maximum time.
+
+Stop execution at time step: When the simulation timestep (cycle) reaches the specified time step, VisIt will issue a stop command.
+
+Stop execution at the last time step: When checked VisIt will issue a stop command, otherwise the simulation will finish.
+
+==== Delta T Info ====
+
+Current Delta T information. Many of these values may be changed.
+
+==== Wall Time Info ====
+
+Current wall time information. Many of these values may be changed.
+
+==== UPS Variables ====
+
+Uintah components may allow specific Uintah Problem Specification (UPS) variable values to be display and changed. The variables selected are component dependent and are specified by the developer. See below for developer information.
+
+==== Analysis Info ====
+
+If the UPS file includes On-the-fly Analysis modules these values will be display (Currently Min-Max only). Other analysis values may included in the future. Please contact the developers. Global application specific analysis variables that are computed and saved to the data warehouse can also be displayed. The variables selected are component dependent and are specified by the developer. See below for developer information.
+
+==== Grid Info ====
+
+The grid information on a level by level case is displayed in this table. 
+
+[[Image(VisIt_Uintah_Custom_Sim_Info.png)]]
+
+==== Runtime Performance Stats ====
+
+The global runtime performance statistics are displayed in this table. These include the average and maximum values (including the rank). All of these values can be visualized on a rank by rank basis.
+
+==== MPI Performance Stats ====
+
+The global MPI performance statistics are displayed in this table. These include the average and maximum values (including the rank). All of these values can be visualized on a rank by rank basis.
+
+==== Application Performance Stats ====
+
+The global application performance statistics are displayed in this table. These include the average and maximum values (including the rank). All of these values can be visualized on a rank by rank basis.
+
+ [[Image(VisIt_Uintah_Custom_Runtime_Info.png)]]
+
+==== Misc Tab ====
+
+Various controls for interacting with the simulation
+
+==== Generate Images ====
+
+When checked at the end of each timestep, VisIt will generate an image of the current view using the specified parameters. These images can then be made into a movie.
+
+==== State Variables ====
+
+This table contains state variables that are not exposed to the user through the UPS file.  The variables selected are component dependent and are specified by the developer. See below for developer information.
+
+==== Output Intervals ====
+
+Current intervals for saving data and check pointing. If checkpointing the number of checkpoints saved. These values may be changed. Also displayed is when the next output or check is scheduled and whether the current iteration was saved as output or checkpoint (possibly both).
+
+==== Debug Streams ====
+
+This table contains debug streams that are available to the user. They can be activated via  SCI_DEBUG environment variable or at during runtime. The debug streams selected are component dependent.
+
+==== Dout Streams ====
+
+This table contains dout streams that are available to the user. They can be activated via  SCI_DEBUG environment variable or at during runtime. The dout streams selected are component dependent. 
+
+
+
+[[Image(VisIt_Uintah_Custom_Misc.png)]] 
+
+=== Developer information on adding UPS and state variables and debug streams to the Custom UI ===
+
+To add UPS and state variables and debug streams to the Custom UI the SimulationState contains a structure for each that is used to pass the variable to the custom interface. The UPS and state variable structure contains the variable name, the type, a pointer to the variable, a flag to indicate whether the variable can be modified by the user, a flag to indicate that if the variable is modified the task graph should be recompiled, and a flag to indicate if the variable has been changed. The debug stream structure contains a pointer to the stream. 
+
+If a modified variable requires the task graph to recompiled the state check will occur in AMRSimulationController::needRecompile.
+
+Note: that a pointer to the variable is used. As such, it is changed directly. However, it is the responsibility of the component developer to affect any other changes that might be needed before the next time step execution. 
+
+An example of what must be added to the component:
+
+<pre>
+
+#include <sci_defs/visit_defs.h>
+
+void myComponent::problemSetup(const ProblemSpecP& prob_spec, 
+                                                          const ProblemSpecP& restart_prob_spec,
+                                                          GridP& grid, 
+                                                          SimulationStateP&   sharedState)
+{
+....
+
+#ifdef HAVE_VISIT
+  static bool initialized = false;
+
+  // Running with VisIt so add in the variables that the user can
+  // modify.
+  if( d_sharedState->getVisIt() & initialized ) {
+
+    SimulationState::interactiveVar var;
+    var.component = "myComponent";
+    var.name           = "OrderOfAdvection";
+    var.type            = Uintah::TypeDescription::int_type;
+    var.value           = (void*) &d_OrderOfAdvection;
+    var.range[0]     = 1;
+    var.range[1]      = 2;
+    var.modifiable  = true;
+    var.recompile  = true;
+    var.modified    = false;
+    d_sharedState->d_interactiveVars.push_back( var );
+
+    analysisVar aVar;
+    aVar.matl  = -1; // Ignore the material
+    aVar.level = IGNORE_LEVEL;
+    
+    if (conservationTest )
+    {
+      aVar.component = "myComponent";
+      aVar.name = TotalMassLabel->getName();
+      aVar.labels.clear();
+      aVar.labels.push_back(TotalMassLabel );      
+      m_analysisVars.push_back(aVar);
+    }
+
+    initialized = true;
+  }
+#endif
+
+}
+
+</pre>
+
+=== Developer information on adding runtime variables  ===
+
+Runtime performance variables must be defined using the InfoMapper class and be part of the SimulationState. For more details contact a VisIt developer. 
+
+
+=== Visualization of runtime performance values ===
+
+In addition, to visualizing all simulation variables (i.e. all simulation variables not just variables scheduled for output) it is possible to view runtime performance variables on a per process (rank) basis (id, memory, time, etc). These variables are useful for runtime system debugging. There is interest in other performance measures such as on a per node or other demarcation.  These scalar variables can be visualize like other simulation variables and are found under the "Processor" variable menu. One can also visualize per patch data (currently only the patch id).
+
+[[Image(VisIt_Uintah_Processor.png)]] 
+
+[[Image(VisIt_Uintah_Memory.png)]] 
+
+
+
+{{TracNotice|{{PAGENAME}}}}

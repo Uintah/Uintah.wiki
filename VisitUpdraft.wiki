@@ -1,0 +1,84 @@
+
+[[PageOutline]]
+
+== Running VisIt on Updraft ==
+VisIt has been installed in a common location on updraft and is available for general use.  The current version is 2.0.1.
+
+First you need to add the updraft executable to your path.  To do this edit the proper configuration files on updraft (depending on your shell) to put the following directory in your path:
+
+<pre>
+/uufs/updraft.arches/sys/pkg/VisIt/2.0.1/bin
+/uufs/chpc.utah.edu/sys/pkg/cmake/2.8.2-rhel4/bin/
+</pre>
+
+Configure Uintah using this configure line:
+
+<pre>
+ ../src/configure --enable-64bit --enable-package=Uintah \
+--with-fortran=/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/g2c \
+--with-visit=/uufs/updraft.arches/sys/pkg/VisIt/Install/gcc4
+</pre>
+
+Next configure your host settings in Visit to match the following images:
+
+[[Image(Updraft1.jpg,10%)]]
+[[Image(Updraft2.jpg,10%)]]
+[[Image(Tunnelthroughssh.jpg,10%)]]
+
+
+If you do not have permission to use the uintah qos then either leave the default bank empty or set it to one of the other queues that you do have access to.  Also make sure to use your own username.
+
+Be sure to save you settings after setting up the host by clicking on Options\Save Settings
+
+== Building VisIt on Updraft ==
+
+The following has been left in the Wiki for the VisIt maintainer on updraft:
+ 
+To enable the use of multiple processors (MPI) to speed up rendering (in the VisIt engine), you must do the following.
+
+*Edit the build_visit script.
+**Find PAR_INCLUDE (about line 654), uncomment it, and set it to "".
+**Uncomment the next line, PAR_LIBS, and set it to something like: 
+***"-L/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/g2c/lib -lmpich -lrt -lg2c"
+**Comment out the PAR_INCLUDE if test (about line 1981).  (There are 5 total lines in the 'if' that need to be commented out (with a '#' at the beginning of each line).)
+
+*Run build_visit
+**'''./build_visit --makeflags '-j#'''', where # is the no. of processors to use while building.
+**Select "Parallel" on the first menu.
+**When it asks you if "-I/usr/include" is correct, say no and delete it (setting the field to nothing).
+**When it asks you about MPI LIBs, set it to the same thing you added to the build_visit script (above):
+***-L/uufs/updraft.arches/sys/pkg/scirun_tp/LibraryLinks/g2c/lib -lmpich -lrt -lg2c
+
+*Cross your fingers.
+
+== Running VisIt on Blaze ==
+
+Visit 1.11.2 has been installed on blaze.sci.utah.edu and the machine is available for use with permission.  Please contact luitjens@sci (add utah.edu after sci) for permission.
+
+<pre>
+/usr/local/share/Visit/visit1.11.2/src/bin
+</pre>
+Configure Uintah using this configure line:
+
+<pre>
+../src/configure --enable-optimize='-O3 -msse -msse2 -mfpmath=sse -mpc64' \
+--enable-64bit --enable-package="Uintah" --with-mpi=/usr/lib/openmpi \
+--enable-assertion-level=0 --with-visit=/usr/local/share/Visit/visit1.11.2  \
+--with-teem=/usr/local/share/SCIRun/Thirdparty/1.25.4/Linux/gcc-4.3.2-1.1-64bit
+</pre>
+
+Next configure your host settings to match the following images:
+
+
+[[Image(Blaze1.jpg,10%)]]
+[[Image(Blaze2.jpg,10%)]]
+[[Image(Tunnelthroughssh.jpg,10%)]]
+
+
+Make sure to use your own username.  Also don't forget to save you settings after setting up the host by clicking on Options->Save Settings
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

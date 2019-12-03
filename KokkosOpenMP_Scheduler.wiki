@@ -1,0 +1,380 @@
+
+'''Last Modified: 10/15/2017'''
+
+[[PageOutline(2-6,,inline)]]
+
+----
+
+=== About ===
+
+The Kokkos-OpenMP Scheduler enables parallel execution of Kokkos-based tasks within an MPI process.
+
+This is accomplished using '''Kokkos::OpenMP::partition_master()''', which allows Kokkos to partition any master thread into multiple master threads.
+
+This partitioning allows multiple threads to invoke Kokkos parallel patterns.
+
+Scheduler logic is based upon that of the Unified Scheduler, where individual threads are used as task runners.
+
+In the context of the Kokkos-OpenMP Scheduler, individual partitions are used as task runners.
+
+Individual partitions execute Kokkos-based tasks in parallel across the threads belonging to that partition and existing serial tasks serially.
+
+''NOTE:'' This scheduler requires '''MPI_THREAD_MULTIPLE''' support to run with multiple partitions per MPI process.
+
+----
+
+=== Getting the Code - SVN Branch Info ===
+
+https://gforge.sci.utah.edu/svn/uintah/branches/komp_scheduler
+
+----
+
+=== Using the Kokkos-OpenMP Scheduler ===
+
+The Kokkos-OpenMP scheduler can be invoked as shown below:
+
+<pre>
+export OMP_NESTED=true
+export OMP_NUM_THREADS=<#threadsPerProcess>
+export OMP_PROC_BIND=spread,spread
+export OMP_PLACES=threads
+
+mpirun -np <#processes> ./sus -npartitions <#partitions> -npartitionsperthreads <#threadsPerPartition> <ups_input>
+</pre>
+
+Notes:
+
+*'''<#processes>''' corresponds to the number of MPI processes to run with.
+
+*'''<#threadsPerProcess>''' corresponds to the total number of OpenMP threads per MPI process.
+
+*'''<#partitions>''' corresponds to the number of partitions to divide OpenMP threads into within an MPI process.
+
+*'''<#threadsPerPartition>''' corresponds to the number of OpenMP threads per partition.
+
+*When running with multiple partitions per MPI process, '''OMP_NESTED''' must be set to true.
+
+*When running with multiple partitions per MPI process, specify two affinity patterns for '''OMP_PROC_BIND'''. The leftmost affinity pattern describes how partitions are distributed within an MPI process. The rightmost affinity pattern describes how threads are distributed within a partition. To avoid oversubscription, '''spread''' is recommended for the leftmost affinity pattern to sub-partition a node into a group of cores.
+
+*With [https://www.open-mpi.org/projects/hwloc/ hwloc] installed, a text-based description of a node's topology can be obtained using the '''lstopo''' command. To generate a graphical representation of this information, use the '''lstopo out.png''' command (see the attachments below for topology examples generated on Stampede 2).
+
+*To help verify thread placement, the process status command can be used as below (another helpful option is [http://hisham.hm/htop/ htop]):
+
+<pre>
+ps r -T U <username> -o euser,pid,spid,psr,state,time,cmd
+</pre>
+
+*When using Intel MPI, the [https://software.intel.com/en-us/mpi-developer-reference-linux-interoperability-with-openmp-api I_MPI_PIN_DOMAIN] environment variable is helpful for undersubscribing cores/nodes.
+
+*The 68-core Knights Landing features two quadrants with 18 cores and two quadrants with 16 cores. When running across 64 cores, the environment variable below can be use to exclude the additional cores within Quadrants 0 and 1 to evenly distribute threads across quadrants.
+
+<pre>
+export I_MPI_PIN_PROCESSOR_EXCLUDE_LIST=16,17,34,35,84,85,102,103,152,153,170,171,220,221,238,239
+</pre>
+
+----
+
+=== Building Uintah with Kokkos ===
+
+An example build script for installing Kokkos can be found in:
+
+<pre>
+/branches/komp_scheduler/src/build_scripts/build_kokkos
+</pre>
+
+Had to modify the above script for Mira in the following ways:
+
+<pre>
+/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/src/gcc/kokkos/src/generate_makefile.bash \
+  --prefix=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/kokkos \
+  --kokkos-path=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/src/gcc/kokkos/src \
+  --with-openmp \
+  --with-serial \
+  --with-options=disable_profiling \
+  --cxxflags="-fopenmp"
+</pre>
+
+Once installed, Uintah can be built with Kokkos by adding the following to your configure line:
+
+<pre>
+CXXFLAGS='-DUINTAH_ENABLE_KOKKOS -I$INSTALL_PATH/include'
+LDFLAGS='-L$INSTALL_PATH/lib -lkokkos -ldl'
+</pre>
+
+Alternatively, Kokkos can also be invoked by adding the following to your configure line:
+
+<pre>
+--with-kokkos=$INSTALL_PATH
+</pre>
+
+''NOTE:'' If using '''--with-kokkos=DIR''', files using '''#define UINTAH_ENABLE_KOKKOS''' must add '''#include <sci_defs/kokkos_defs.h>''' to manage this macro.
+
+Examples of building Uintah with Kokkos can be found in the subsections below: 
+
+==== ALCF Mira and Cetus ====
+
+An example Uintah configure line using the bgclangc++11 compilers on [https://www.alcf.anl.gov/user-guides/computational-systems#mira-(bg/q) mira] and [https://www.alcf.anl.gov/user-guides/computational-systems#cetus-(bg/q) Cetus] can be found below:
+
+<pre>
+../src-komp/configure \
+  --with-mpi=built-in \
+  --with-zlib=/soft/libraries/alcf/current/gcc/ZLIB \
+  --with-boost=/soft/libraries/alcf/20130312/gcc/BOOST_1_54 \
+  --with-blas=/soft/libraries/alcf/current/gcc/BLAS64 \
+  --with-lapack=/soft/libraries/alcf/current/gcc/LAPACK64 \
+  --with-libxml2=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/libxml2 \
+  --with-hypre=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/hypre-2.11.2-omp \
+  --without-petsc \
+  --enable-optimize="-g -O2" \
+  --enable-static \
+  --enable-arches \
+  --enable-wasatch_3p=radprops,tabprops \
+  CC=mpicc \
+  CXX=mpicxx \
+  F77=gfortran \
+  CXXFLAGS='-DUINTAH_ENABLE_KOKKOS -I/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/kokkos/include' \
+  LDFLAGS='-L/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/kokkos/lib -lkokkos -ldl'
+</pre>
+
+An example job submission can be found below:
+
+<pre>
+qsub -M damodars@sci.utah.edu -A SoPE_3 -t 00:05:00 -n 1 --mode c1 -O t_1 --env "LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/soft/libraries/boost/1.56.0/cnk-bgclang++11/current/lib/:$HOME/installs/libxml2-2.9.1/lib" --env OMP_NUM_THREADS=16,4 --env "OMP_NESTED=true" --env "OMP_PROC_BIND=spread,spread" --env "OMP_PLACES=threads" --env "SCI_DEBUG=ComponentTimings:+" ./kokkos_sus_new  -npartitions 16 -nthreadsperpartition 4 -do_not_validate -mpi almgren-mms.ups
+</pre>
+
+==== SCI Tesla ====
+
+Setup the build environment:
+
+<pre>
+module load boost/1.61.0
+module load cmake/3.6.2
+export PATH=/usr/mpi/gcc/mvapich2-2.2a/bin:$PATH
+export MV2_ENABLE_AFFINITY=0
+</pre>
+
+Build '''hypre''' locally with OpenMP support:
+
+<pre>
+wget https://computation.llnl.gov/projects/hypre-scalable-linear-solvers-multigrid-methods/download/hypre-2.11.2.tar.gz
+tar -xvf hypre-2.11.2.tar.gz
+cd hypre-2.11.2/src
+./configure \
+  --enable-shared \
+  --prefix=$HYPRE_OMP_PATH \
+  --with-MPI-lib-dirs=/usr/mpi/gcc/mvapich2-2.2a/lib \
+  --with-MPI-include=/usr/mpi/gcc/mvapich2-2.2a/include \
+  --with-openmp
+make
+make install
+export LD_LIBRARY_PATH=$HOME/installs/tesla/hypre-2.11.2/lib:$LD_LIBRARY_PATH
+</pre>
+
+Build '''blas''' and '''lapack''' locally:
+
+<pre>
+wget http://www.netlib.org/lapack/lapack-3.4.2.tgz
+tar -xvf lapack-3.4.2.tgz
+cd lapack-3.4.2
+cp make.inc.example make.inc
+make blaslib lib
+</pre>
+
+An example Uintah configure line using the GCC compilers on [[SCI_Tesla| Tesla]] can be found below:
+
+<pre>
+../src/configure \
+  --with-mpi-include=/usr/mpi/gcc/mvapich2-2.2a/include \
+  --with-mpi-lib=/usr/mpi/gcc/mvapich2-2.2a/lib \
+  --with-boost=/opt/hpe/hpc/boost/1.61.0 \
+  --with-hypre=$HOME/installs/tesla/hypre-2.11.2/ \
+  --without-petsc \
+  --enable-static \
+  --enable-optimize="-g -O2" \
+  --enable-arches \
+  --enable-wasatch_3p=radprops,tabprops \
+  CC=mpicc \
+  CXX=mpicxx \
+  F77=gfortran \
+  CXXFLAGS="-DUINTAH_ENABLE_KOKKOS -I$TPL_PATH/include" \
+  LDFLAGS="-L$TPL_PATH/lib -lkokkos -L$HOME/installs/tarballs/lapack-3.4.2 -llapack -lrefblas -ldl"
+</pre>
+
+Interactive sessions can be initiated as below:
+
+<pre>
+qsub -I -l nodes=tesla5
+</pre>
+
+==== Stampede 1 ====
+
+Setup the build environment:
+
+<pre>
+module load cxx11/4.9.1
+module unload mvapich2/2.1
+module load impi/5.0.2
+module load zlib/1.2.8
+module load boost/1.61.0
+module load cmake/3.7.1
+</pre>
+
+Build '''hwloc''' locally:
+
+<pre>
+wget https://www.open-mpi.org/software/hwloc/v1.11/downloads/hwloc-1.11.8.tar.gz
+tar xvf hwloc-1.11.8.tar.gz
+cd hwloc-1.11.8
+./configure \
+    --prefix=$HWLOC_PATH \
+    --enable-static
+make -j16 all
+make install
+</pre>
+
+Build '''hypre''' locally with OpenMP support:
+
+<pre>
+wget https://computation.llnl.gov/projects/hypre-scalable-linear-solvers-multigrid-methods/download/hypre-2.11.2.tar.gz
+tar -xvf hypre-2.11.2.tar.gz
+cd hypre-2.11.2/src
+./configure \
+  --enable-shared \
+  --prefix=$HYPRE_OMP_PATH \
+  --with-MPI-lib-dirs=/opt/apps/intel15/impi/5.0.2.044/lib64 \
+  --with-MPI-include=/opt/apps/intel15/impi/5.0.2.044/include64 \
+  --with-openmp
+make
+make install
+</pre>
+
+An example Uintah configure line using the Intel compilers on [https://portal.tacc.utexas.edu/user-guides/stampede Stampede 1] can be found below:
+
+<pre>
+../src/configure \
+  --with-mpi-include=/opt/apps/intel15/impi/5.0.2.044/include64 \
+  --with-mpi-lib=/opt/apps/intel15/impi/5.0.2.044/lib64 \
+  --with-boost=/opt/apps/intel15/boost/1.61.0 \
+  --with-lapack=/opt/apps/intel13/referencelapack/3.5.0 \
+  --with-hypre=$HYPRE_OMP_PATH \
+  --without-petsc \
+  --enable-optimize="-g -O2 -mt_mpi" \
+  --enable-static \
+  --enable-arches \
+  --enable-wasatch_3p=radprops,tabprops \
+  CC=mpiicc \
+  CXX=mpiicpc \
+  F77=mpiifort \
+  CXXFLAGS="-DUINTAH_ENABLE_KOKKOS -I$TPL_PATH/include" \
+  LDFLAGS="-L$TPL_PATH/lib -lkokkos -ldl"
+</pre>
+
+==== Stampede 2 ====
+
+An example Uintah configure line using the Intel compilers on [https://portal.tacc.utexas.edu/user-guides/stampede2 Stampede 2] can be found below:
+
+<pre>
+../src/configure \
+    --enable-64bit \
+    --enable-optimize="-std=c++11 -O2 -xMIC-AVX512 -mt_mpi" \
+    --enable-assertion-level=0 \
+    --with-mpi-include=/opt/intel/impi/2017.3.196/include64 \
+    --with-mpi-lib=/opt/intel/impi/2017.3.196/lib64 \
+    LDFLAGS="-L$TPL_PATH/lib -lkokkos -ldl" \
+    CXXFLAGS="-DUINTAH_ENABLE_KOKKOS -I$TPL_PATH/include" \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+An example job submission script can be found below:
+
+<pre>
+#!/bin/bash
+
+#SBATCH -J UINTAH
+#SBATCH -o 0008.txt
+#SBATCH -e 0008.txt
+#SBATCH -N 8         # Nodes
+#SBATCH -n 8         # MPI Processes
+#SBATCH -p normal
+#SBATCH -A <PROJECT_NUMBER>
+#SBATCH -t 01:00:00
+
+export I_MPI_DEBUG=5
+export I_MPI_PIN_DOMAIN=256
+export OMP_NESTED=true
+export OMP_MAX_ACTIVE_LEVELS=2
+export OMP_NUM_THREADS=256
+export OMP_PROC_BIND=spread,spread
+export OMP_PLACE=threads
+export SCI_DEBUG="ComponentTimings:+,MPIStats:+,WaitTimes:+"
+
+ibrun $HOME/uintah/trunk/tmp.kokkos-host-O2/sus.kokkos-host-O2 -npartitions 32 large.ups
+</pre>
+
+----
+
+=== Debugging Tools ===
+
+==== Archer ====
+
+[https://pruners.github.io/archer/ Archer] is a data race detection tool for OpenMP applications that is available for download at https://github.com/PRUNERS/archer.
+
+Archer can be installed through [https://spack.readthedocs.io/en/latest/ Spack] using the commands below:
+
+<pre>
+git clone https://github.com/LLNL/spack
+spack/bin/spack install archer
+</pre>
+
+''NOTE:'' Archer requires Clang/LLVM version 3.9 or greater and CMake version 3.4.3 or greater.
+
+Once complete, the Archer installation can be found in '''spack/opt/spack/<machine-specific-directories>/archer-<version-specific-info>'''.
+
+An example path and environment setup can be found below:
+
+<pre>
+export PATH=/home/jholm/installs/tarballs/spack/opt/spack/linux-ubuntu17.04-x86_64/gcc-6.3.0/archer-1.0.0-4uvwfhe3b2esa6wmb7cg4bbet4h3ulrq/bin:$PATH
+export LD_LIBRARY_PATH=/home/jholm/installs/tarballs/spack/opt/spack/linux-ubuntu17.04-x86_64/gcc-6.3.0/archer-1.0.0-4uvwfhe3b2esa6wmb7cg4bbet4h3ulrq/lib:$LD_LIBRARY_PATH
+</pre>
+
+Once installed, Uintah can be built with Archer by adding the following to your configure line and compiling with '''clang-archer''':
+
+<pre>
+LDFLAGS='-L$INSTALL_PATH/lib -larcher'
+</pre>
+
+An example of building Uintah with Archer can be found below:
+
+<pre>
+Coming soon.
+</pre>
+
+Example output can be found below:
+
+<pre>
+Coming soon.
+</pre>
+
+As an alternative to Spack, manual build instructions can be found [https://github.com/PRUNERS/archer/blob/master/README.md#org8fb89d4 here].
+
+Additional information about Archer usage, including an example, can be found [https://github.com/PRUNERS/archer/blob/master/README.md#orgd3b04f0 here].
+
+----
+
+=== Additional Resources ===
+
+Overviews of OpenMP nesting and thread affinity can be found [https://www.nersc.gov/assets/Uploads/Nested-OpenMP-NUG-20151008.pdf here] and [https://www.cct.lsu.edu/mardi_gras_conf_2014/michael_wong_openmp.pdf here].
+
+Overviews of Intel Knights Landing-specific process and thread affinity can be found [https://www.nersc.gov/assets/Uploads/IXPUG-2016-HelenHe.pdf here] and [https://portal.xsede.org/documents/10308/1417997/IXPUG16-KNL_MPI_Hybrid.pdf/ba4d94c7-6687-4348-b727-3f59a212f47e here].
+
+Additional information about OpenMP-based thread affinity, specifically usage of '''OMP_PROC_BIND''' and '''OMP_PLACES''', can be found within Sections 2.5.2, 4.4, and 4.5 of the [http://www.openmp.org/wp-content/uploads/openmp-4.5.pdf OpenMP Specification].
+
+Additional information about Intel MPI-based processing pinning can be found [https://software.intel.com/en-us/mpi-developer-reference-linux-interoperability-with-openmp-api here] and [https://software.intel.com/en-us/node/528818 here].
+
+Additional information about Intel Xeon Phi-specific process and thread affinity can be found [https://software.intel.com/en-us/articles/process-and-thread-affinity-for-intel-xeon-phi-processors-x200 here].
+
+
+
+{{TracNotice|{{PAGENAME}}}}

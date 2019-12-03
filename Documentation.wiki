@@ -1,0 +1,43 @@
+
+== Documentation ==
+
+The Uintah documentation is broken up into three documents: [htdocs:installation_guide.pdf installation guide], [htdocs:user_guide.pdf user guide], and [htdocs:UintahAPI.pdf developer's guide].  The installation guide has general installation instructions for unix/linux machines with specific instructions for [http://www.debian.org/ Debian], [http://www.ubuntu.org/ Ubuntu],  [http://fedoraproject.org/ Fedora Core], [http://www.centos.org/ CentOS], [http://www.opensuse.org OpenSuse], and [http://www.apple.com/ MacOSX].  The user guide explains how to use the uintah tools including the main user application, ''sus'' (<tt>StandAlone</tt> Uintah Simulation), visualization tools, [https://wci.llnl.gov/codes/visit/ VisIt], and [http://software.sci.utah.edu/manta/index.php/Main_Page Manta], and various command line tools useful for post processing data.  Finally, the developer's guide contains information about the underlying architecture of Uintah with examples of how to use the framework for writing components in addition to information about the specific algorithms found within ''sus''.
+
+== Installation Guide ==
+
+*[htdocs:installation_guide.pdf Installation Guide] (note: please see [[VisitOverview]] for updated information about installing VisIt)
+**[[PIDX| Installing PIDX]]
+**[[BOOST| Installing BOOST]]
+*[[Subversion| Checking out Uintah from Subversion]]
+*[[Configure| Machine Specific Configure Lines]]
+*[[Prerequisites| Prerequisites]]
+
+== User Guide ==
+
+*[htdocs:user_guide.pdf User Guide]
+*New User Guide
+*[[InputFile| Input File Specifications]]
+ 
+== Developer Guide ==
+
+*[htdocs:UintahAPI.pdf Developer Guide]
+*[http://155.98.58.231/htdocs/uintah_doxygen/html/index.html Doxygen]
+
+== Component Specific Guides ==
+
+*[https://software.crsim.utah.edu/trac/wiki/Arches Arches]
+*[[Wasatch]]
+
+== Miscellaneous ==
+
+*[[debug-in-xcode| Debugging Uintah using Xcode]]
+*[[VisitUintahInSitu| Running Uintah with VisIt In-Situ]] 
+*[http://visitualization.blogspot.com Visitualization: Visit Tips & Tricks]
+
+== Mailing Lists == 
+
+*[[MailingLists| Uintah Mailing Lists]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

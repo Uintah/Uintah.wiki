@@ -1,0 +1,231 @@
+
+=== General Information ===
+
+[[PageOutline(2-6,,inline)]]
+
+For information on how to 'configure' the Uintah software, please see the installation guide located at [htdocs:installation_guide.pdf].  Configure lines for specific machines are listed below.
+
+
+=== CHPC Clusters ===
+
+==== NotchPeak ====
+
+Configure lines: [[NotchPeak]].
+
+==== Ash ====
+
+Configure lines: [[Ash]].
+
+==== Ember ====
+
+(Ember still exists, but you should use Ash.)
+For Ember configure lines please see the [[Ember]] page.
+
+
+
+
+=== Kraken ===
+
+Add the following to your .bash_profile (or .login if running csh)
+<pre>
+
+
+module load subversion
+module swap PrgEnv-pgi PrgEnv-gnu
+module swap xt-mpich2 xt-mpt
+module swap gcc/4.6.2 gcc/4.6.1
+module load git
+module load globus
+module load cmake
+module load hypre/2.8.0b
+module load petsc/3.1.09
+module load boost
+
+</pre>
+
+Optimized configure line:
+<pre>
+
+../src/configure \
+   --enable-optimize \
+   --enable-all-components \
+   --enable-static \
+   --enable-wasatch_3p USE_WASATCH=yes \
+   --with-petsc=built-in \
+   --with-hypre=/sw/xt-cle3.1/hypre/2.8.0b/cnl3.1_gnu4.6.2/ \
+   --with-boost=/sw/xt-cle3.1/boost/1.44.0/cnl3.1_gnu4.6.1/ \
+   CC=cc CXX=CC F77=ftn
+
+</pre>
+
+Add this to your .bash_profile if you want to load up modules depending on which machine you are logged into, i.e. kraken or nautilus:
+
+<pre>
+
+if [[ -e /bin/tgwhereami ]]
+then   
+        sysname=<tt>/bin/tgwhereami</tt>
+fi
+
+case "$sysname" in
+        kraken*)
+                module load subversion
+                module swap PrgEnv-pgi PrgEnv-gnu
+                module swap xt-mpich2 xt-mpt
+                module swap gcc/4.6.2 gcc/4.6.1
+                module load git
+                module load globus
+                module load cmake
+                module load hypre/2.8.0b
+                module load petsc/3.1.09
+                module load boost
+                module load visit
+                ;;
+        nautilus*)
+                module load cmake
+                module load globus
+                module load visit
+                module load uberftp
+                module swap PE-intel PE-gnu
+
+                export PATH=/sw/analysis/visit/bin:$PATH
+                ;;
+*****)
+                ;;
+
+esac
+
+
+</pre>
+
+To run you must copy the sus executable from your home directory to the luster scratch directory located at /lustre/scratch/<username>/ and run it with '-do_not_validate' flag. Or you can check out the whole source tree and build in scratch directory, then run sus as usual without adding the flag. 
+
+
+=== Titan ===
+
+Must login to titan.ccs.ornl.gov
+
+Add the following to your  .bash_profile (or .login if running csh)
+<pre>
+
+
+module load subversion
+module unload PrgEnv-pgi
+module load PrgEnv-gnu
+module load xt-asyncpe
+module load petsc
+module load cmake
+module load git
+module load boost
+
+</pre>
+
+==== WithOUT Wasatch Boost or Hypre or Petsc ====
+
+Optimized configure line:
+
+<pre>
+../src/configure --enable-optimize --enable-static --with-libxml2=built-in CC=cc CXX=CC F77=ftn
+</pre>
+
+==== With Wasatch (requires Boost and gcc/4.6.2 compilers) ====
+
+<pre>
+module swap gcc/4.7.2 gcc/4.6.2
+</pre>
+
+Optimized configure line:
+<pre>
+
+../src/configure \
+   --enable-optimize \
+   --enable-all-components \
+   --enable-static \
+   --with-petsc=built-in --enable-wasatch_3p \
+   --with-boost=/sw/xk6/boost/1.49.0/cle4.0_gnu4.6.2/ \
+   --with-hypre=/sw/xk6/hypre/2.8.0b/cle4.0_gnu4.6.2
+   CC=cc CXX=CC F77=ftn
+
+</pre>
+
+'''NOTE:''' To run you must copy the sus executable from your home directory to the luster scratch directory located at /lustre/scratch/<username>/ and run it with '-do_not_validate' flag. Or you can check out the whole source tree and build in scratch directory, then run sus as usual without adding the flag. 
+
+
+=== TitanDev (Jaguarpf GPU partition) ===
+
+Must login to the *-login nodes, i.e. jaguarpf-login2.ccs.ornl.gov
+
+logging in to '''interlagos.ccs.ornl.gov''' will assign users, in round-robin fashion to the '''jaguarpf-login nodes'''
+
+Add the following to your .login and .rc files (or just '''.modules''')
+<pre>
+
+module unload PrgEnv-pgi
+module load PrgEnv-gnu
+module switch gcc gcc/4.5.3
+module load xt-asyncpe
+module load petsc
+module load cmake
+module load git
+module load boost
+module load cuda
+
+</pre>
+
+Optimized configure line:
+<pre>
+
+../src/configure \
+        --enable-optimize \
+        --enable-all-components \
+        --enable-static \
+        --with-petsc=built-in \
+        --with-libxml2=built-in \
+        --with-mpi=/opt/cray/mpt/5.4.1/xt/gemini/mpich2-gnu/46 \
+        --with-hypre=/ccs/home/alan/hypre-2.7.0b \
+        --with-cuda=/opt/nvidia/cuda/default \
+        --with-cuda-sdk=/ccs/home/alan/cuda-4.0-sdk \
+        USE_WASATCH=no \
+        CC=cc CXX=CC F77=ftn
+
+</pre>
+
+'''NOTE:''' To run you must copy the sus executable from your home directory to the luster scratch directory located at /lustre/scratch/<username>/ and run it with '-do_not_validate' flag. Or you can check out the whole source tree and build in scratch directory, then run sus as usual without adding the flag. 
+
+==== Example TitanDev PBS Script ====
+
+<pre>
+
+#!/bin/bash
+
+#PBS -A cmb021
+#PBS -N gpu-sched-test_512
+#PBS -j oe
+#PBS -V
+#PBS -M ahumphrey@sci.utah.edu
+#PBS -m abe
+#PBS -l walltime=00:20:00
+#PBS -l size=8192
+#PBS -l feature=gpu
+#PBS -l gres=widow2
+
+cd $PBS_O_WORKDIR
+date
+EXE=../../sus
+
+export SCI_DEBUG='ProgressiveWarning:-,ComponentTimings:+,GPUThreadedMPIScheduler:+,ExecTimes:+'
+
+export MPICH_UNEX_BUFFER_SIZE=60M
+export MPICH_PTL_OTHER_EVENTS=4096
+export MPICH_MAX_THREAD_SAFETY=multiple
+
+FILE="gpu-sched-test_512.o$PBS_JOBID"
+
+echo "aprun -n 512 -N 1 -d 16 $EXE -mpi -do_not_validate gpu-sched-test.ups -nthreads 16 -gpu &> $FILE"
+aprun -n 512 -N 1 -d 16 $EXE -mpi -do_not_validate gpu-sched-test.ups -nthreads 16 -gpu &> $FILE
+
+</pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

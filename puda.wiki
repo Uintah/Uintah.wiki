@@ -1,0 +1,27 @@
+
+=== Print Uda (PUDA) ===
+
+The Print Uda (PUDA) command line tool allows for displaying information about the data contained within a Uintah Data Archive (UDA).  It is one of the most general purpose tools for quickly getting basic information about an UDA.
+
+Puda can be found in <bin>/Packages/Uintah/StandAlone/tools/puda/
+
+An example use of puda is seen below.  Specifically, puda is used in this example to determine what variables were saved in the data archive.  Note that variables that start with '''p'''. are particle variables and thoes that start with '''g'''. are grid based variables.
+
+<pre>
+puda -listvariables disks.uda
+Parsing disks.uda/index.xml
+There are 5 variables:
+p.x: ParticleVariable<Point>
+p.volume: ParticleVariable<double>
+p.stress: ParticleVariable<Matrix3>
+g.mass: NCVariable<double>
+g.stressFS: NCVariable<Matrix3>
+</pre>
+
+Use <tt> puda -help </tt> to get a list of command line options.
+
+----
+
+
+
+{{TracNotice|{{PAGENAME}}}}

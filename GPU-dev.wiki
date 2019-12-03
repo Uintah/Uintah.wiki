@@ -1,0 +1,268 @@
+
+== Uintah - GPU Development Page ==
+
+=== Introduction === 
+
+Herein lie the nitty-gritty details on migrating Uintah to newer computational platforms, namely hybrid CPU/GPU architectures.  It is an ongoing process and should be viewed as such.  The primary goals are:
+
+*To see if relevant portions of Uintah can be ported to utilize GPUs without a major rewrite.
+*To determine what is entailed to gain performance increases in the type of computations/operations found within Uintah.
+
+These goals will be realized by actual implementation and experimentation with specific GPU hardware and APIs.
+
+Performance analysis is a significant portion of our efforts, with a primary goal being to find out what software design/optimization practices produce speedups and efficiently use computational resources.  This Wiki page is divided into several sections:
+
+*Road map with a tentative timeline for the project.
+*A todo list, showing current development tasks.
+*A list of completed development tasks, to help track progress.
+*A section on what was learned regarding software design (including the experiments failed).
+*Finally, a list of resources relevant to learning GPU programming, as well as links to publications that discuss useful design practices.
+
+Initially, the development is centered around the [http://www.nvidia.com/object/cuda_home_new.html Compute Unified Device Architecture (CUDA) ], developed by Nvidia, using their Fermi-based Tesla products which are prevalent on many current (and future) hybrid clusters. This initial approach, however, is designed to be extensible to any accelerator device regardless of the underlying mechanism of utilizing the device.  Provisions for using the multi-vendor open standard [http://www.khronos.org/opencl/ OpenCL], are being considered as well.  
+
+<br>
+'''The current code branch can be found at: http://uintah.utah.edu/trac/browser/branches/gpu_dev/src'''
+<br>
+'''To download use: svn co http://uintah.utah.edu/trac/branches/gpu_dev/src src'''
+<br>
+'''<u>SVN logs</u> showing project progress can be reviewed by visiting http://uintah.utah.edu/trac/log/branches/gpu_dev/src'''
+
+<br>
+''' Profiling and Performance specifics results are found by visiting http://www.uintah.utah.edu/trac/wiki/profiling'''
+
+-----
+=== Road Map ===
+
+[http://www.cs.utah.edu/~ahumphre/files/Uintah-GPU-Design-Plan.pdf PDF version of road map]
+
+#'''''Phase I - 08/15/11'''''
+<pre>
+#html
+<b style="color: blue">
+ &nbsp;&nbsp;&#8212;&nbsp;&nbsp;Completed: 08/17/11
+</b>
+</pre>
+##'''Adding CUDA support to existing Uintah build system'''
+###Discovery of CUDA and Nvidia SDK installations
+###Checking for local GPU resources/devices
+###Testing for successful compilation and linking with CUDA compiler, NVCC
+####Custom, CUDA-specific M4 macros
+###'''.cu''' suffix rules
+###'''.cu''' source file dependency generation
+###Correct linking to the Uintah builds
+ 2. '''''Phase II - 09/15/11'''''
+##'''Simple GPU Task execution''' 
+<pre>
+#html
+<b style="color: blue">
+ &nbsp;&nbsp;&#8212;&nbsp;&nbsp;Completed: 09/19/11
+</b>
+</pre>
+###Within a CPU Task
+####Expose GridVariable data structures to create better memory access patterns
+####Node/Cell Iterator Constructs (stencil operations)
+#####Poisson Jacobi Iteration (CPU+GPU)
+#####AdvectSlabs (CPU+GPU)
+##'''Further Optimization of simple Tasks'''
+###ICE
+#####AdvectQ (CPU+GPU)
+#####InfluxOutfluxVolume (CPU+GPU)
+#####Explicit Pressure Solve  (CPU+GPU)
+##'''Do side-by-side CPU/GPU comparisons (timings and analysis)'''
+ 3. '''''Phase III - 10/15/11'''''
+##'''Refine GPU/CPU relationship'''
+###Implement a MPIScheduler
+###Run on multiple nodes with multiple patches
+##'''Remove wait time for finish'''
+###Asynchronous device->host/host->device support
+###Overlap GPU transfer/execution
+###Allow multiple kernels
+ 4. '''''Phase IV - 12/01/11'''''
+##'''Issues with Infrastructure'''
+###Schedulers
+###Load Balancers
+##'''To be addressed concurrently with Phase I-III'''
+ 5. '''''Phase V - 01/01/12'''''
+##'''Address PCI-e traffic'''
+###Device-Device
+###GPU DataWarehouse?
+###Pre-task memory management
+##'''Floating Point Accuracy Considerations'''
+ 6. '''''Phase VI - 01/01/12 -> 05/01/12'''''
+##'''GPU generalized to Many-Core approach'''
+##'''Larger problems running (ICE, MPM, ARCHES, etc.)'''
+ 7. '''''Phase VII - 01/01/12 -> 05/01/12'''''
+##'''Optimizations'''
+###Register Usage
+###Shared Memory
+###Instruction/Byte ratio
+###Zero-copy (pinned memory)
+###Streams
+
+
+
+-----
+=== <u>Todo</u> ===
+
+==== Current ====
+
+*Finish GPU implementation of 1st and 2nd order Advection and Explicit Pressure Solve tasks (timeAdvance functions) GPU Tasks
+*Support for multiple patches
+*Support for multiple nodes 
+
+==== Completed ====
+*Initial implementation of build system CUDA support
+*Fix implementation of '''CUDATask''' to allow correct dependency calculation
+*Fix broken dependency generation for '''.cu''' source files
+*Successful invocation of CUDA test kernels from within existing CPU tasks
+*Initial implementation of modified '''SingleProcessor Scheduler'''
+*Initial implementation of '''CUDATask''' and '''CUDADevice''' classes
+*Work on executing '''Node (Cell) Iterator - Stencil''' kernels from within CPU Tasks:
+**Expose underlying representation of Array3 data structure
+***This will give a flat representation of the data to better map onto GPUs
+*Once Array3D data structure is accessible, proceed with phase-2b
+ 
+
+-----
+=== Brainstorming === 
+
+'''08/11/01 - Separating Execution Paths'''
+
+One idea as to how heterogeneous execution might effectively work on both GPUs and CPUs it to split up two execution paths (basically a task graph and the associated data) and run them separately on CPUs and GPUs.  This idea is embodied in the following image.  If for instance the domain is split up into spatially local pieces (say in two), the there are two distinct (but analogous) executions paths.  The only data transfer back and forth would then be the shared execution path, for instance the Ghost Cells, which are indicated in this picture by the red arrows.  Furthermore, if one portion of the total execution is exclusive to GPUs, direct copy between the GPUs can minimize much of the host->device and device->host memory transfers.  Direct copies are indicated by blue vertical arrows.  In the special case where one GPU were to perform an entire execution path, the blue vertical components of the GPU transfer are removed.  A final full black arrow exists at the end of the GPU side of execution to synchronize with the CPU execution path. 
+
+[[Image(CPU-GPUDifferentExecutionTasks.png)]]
+
+-----
+'''08/11/01 - CPU/GPU Equivalent Tasks'''
+
+One idea as to how to get heterogeneous execution is to have both CPU and GPU copies of a task to compute a specific value, that are run on the next empty device (be it CPU, GPU or some other accelerator).  This allows maximization of device parallelism.  Furthermore, In the future it would be beneficial to think of a Task very generally.  A Task should be able to run on any accelerator.  The following image shows this relationship.
+
+[[Image(TaskDesign.png)]]
+
+Every accelerator, then has a specific task type.  At runtime then, it is the job of the TaskGraph to find the nearest open compute device, and shovel the task off to that accelerator.  The following graphic depicts the change.  Here, white tasks are CPU, green tasks are run on a GPU or other accelerator.  One accelerator is labeled in red to show progress of the queue.  A device queue on the right shows the free devices at any given stage.
+
+[[Image(TaskGraphOrig.png)]]
+
+This by no means addresses the needs of scheduling, nor of load balancing in any detail, though it may be a reasonable path to follow.  With CUDA 4.0 comes the ability to do GPU to GPU transfers, as well as many thread control of a single GPU.  These allow the abstraction that any device with a processor can be thought of as an execution thread and an arbitrary number of execution threads can access the next available device (this analysis ignoring "compute horsepower" and overhead:compute intensity ratio).  A pictorial representation tells it perhaps the best. 
+
+-----
+'''08/11/01 - Compute Device/Queue'''
+CPUs, GPUs and other processing devices such 
+
+-----
+=== Lessons Learned === 
+
+-----
+[[Image(DWLayout.png)]]
+
+Therefore accessing an element (x,y,z) should follow from: i=z*dy*dx+y*dx+x
+
+In other words:<br>
+For an array of [ Z ][ Y ][ X ], we can index it thus:<br>
+base_idx = (z * Y * X) + (y * X) + (x * 1)
+
+
+-----
+All grid based data are stored in a 3D C array of objects (usually '''double''', '''int''' or '''IntVector''').  Access to underlying flat array representation of data may be achieved via:
+
+'''T* ptr = variable.getWindow()->getData()->getPointer();'''
+
+Therefore, T* is a flat representation and must be indexed as seen in the previous figure. Drilling down essentially allows access to an '''Array3Window''' which is a view of part of a domain (1 or more patches) as an atomic briquette with full error checking.  Care may be needed in representing the data on the GPU. 
+
+An alternative to the above that may be useful with the CUDA 3D "pitched" memory architecture support, is the get3DPointer() approach, which gives a 3D C array representation of memory.  It is invoked via:
+
+'''T*** ptr = variable.getWindow()->getData()->get3DPointer();'''
+
+[[Image(GridVariable.png)]]
+-----
+Useful functions from the '''DataWarehouse''' family are shown in their typical form in the following UML diagram.  When a '''Task''' requires, computes or modifies a variable in the DW, one of the functions is used.  "requires(...)"  is paired with a "get(...)", "computes(...)" is paired with a "put(...)" or "allocateAndPut(...)" and "modifies()" with "getModifiable(...)".  When using a temporary variable in a '''Task''', "allocateTemporary(...)" may be used.  
+
+[[Image(DataWarehouseUML.png)]]
+-----
+Implementing a 6 point stencil computation for advection of a quantity through the faces in accordance with a finite difference algorithm shows considerable performance gains versus the simple serial version currently in code.  This figure shows the time required for 1 CPU OR 1 GPU t compute 1 patch with the given number of cells.  These results show that because of communication time, patches must contain > 20 cubed cells for any sort of significant speedup.  Certainly, the load balancing, and extra task overhead will lower the performance gain, however, the region of applicability should remain about the same.
+
+[[Image(AdvectSlabsGPUvsCPU.png)]]
+-----
+Grid traversal with single processor, multipatch configuration may be accomplished with the following code snippet:
+
+<pre>
+        IntVector l = patch->getNodeLowIndex();
+        IntVector h = patch->getNodeHighIndex();
+
+        l += IntVector(patch->getBCType(Patch::xminus) == Patch::Neighbor?0:1,
+                       patch->getBCType(Patch::yminus) == Patch::Neighbor?0:1,
+                       patch->getBCType(Patch::zminus) == Patch::Neighbor?0:1);
+        h -= IntVector(patch->getBCType(Patch::xplus)  == Patch::Neighbor?0:1,
+                       patch->getBCType(Patch::yplus)  == Patch::Neighbor?0:1,
+                       patch->getBCType(Patch::zplus)  == Patch::Neighbor?0:1);
+
+
+        int zhigh = h.z();
+        int yhigh = h.y();
+        int xhigh = h.x();
+  
+        IntVector dataSize = phi.getWindow()->getData()->size();
+
+        int ystride = dataSize.y();
+        int xstride = dataSize.x();
+
+        for (int k = l.z(); k < zhigh; k++) {
+          for (int j = l.y(); j < yhigh; j++) {
+            for (int i = l.x(); i < xhigh; i++) {
+
+              // For an array of [ A ][ B ][ C ], we can index it thus:
+              // (a * B * C) + (b * C) + (c * 1)
+              int idx = i + (j * xstride) + (k * xstride * ystride);
+
+              ....
+
+            }
+          }
+        }
+</pre>
+
+However, it should be noted that this code is incomplete, and not functional for a multipatch problem running on multiple processors.
+
+
+-----
+
+=== Resources === 
+
+[http://developer.nvidia.com/cuda-toolkit-40 CUDA 4.0 Toolkit]
+
+[http://developer.nvidia.com/nvidia-gpu-computing-documentation CUDA Documentation]
+
+[http://developer.nvidia.com/gpu-computing-webinars CUDA Webinars]
+
+[http://gpgpu.org/ GPGPU Developer Connection Site]
+
+-----
+
+=== Relevant Publications ===
+
+*'''Quantifying NUMA and Contention Effects in Multi-GPU Systems''' [[http://www.kylespafford.com/wp-content/uploads/2011/02/numa.pdf PDF]], ''K. Spafford, J.S. Meredith, J.S. Vetter, GPGPU'11, March 5, 2011, Newport Beach, CA, USA.''
+
+*'''An Asymmetric Distributed Shared Memory Model for Heterogeneous Parallel Systems''' [[http://cseweb.ucsd.edu/~ngouldin/cse290/sp10/papers/p347.pdf PDF]], ''I. Gelado, J. Cabeza, N. Navarro, J.E. Stone, S. Patel, W.-mei, W. Hwu, ASPLOS'10 March 13-17, 2010, Pittsburgh, PA, USA''
+
+*'''Tuned and Wildly Asynchronous Stencil Kernels for Hybrid CPU/GPU Systems''' [[http://www.vuduc.com/pubs/venkatasubramanian2009-stencil-gpu.pdf PDF]], ''S. Venkatasubramanian, R.W. Vuduc, ICS'09, June 8-12, 2009, Yorktown Heights, NY, USA.''
+
+*'''3.5-D Blocking Optimization for Stencil Computations on Modern CPUs and GPUs''' [[http://www.hpc.lsu.edu/training/tutorials/sc10/papers/SC10/pdfs/pap249s4.pdf PDF]], ''Anthony Nguyen, Nadathur Satish, Jatin Chhugani, Changkyu Kim and Pradeep Dubey, Throughput Computing Lab, Intel Corporation''
+
+*'''3D Finite Difference Computation on GPUs using CUDA''' [[http://developer.download.nvidia.com/CUDA/CUDA_Zone/papers/gpu_3dfd_rev.pdf PDF]], ''Paulius Micikevicius NVIDIA''
+
+*'''Moving Scientific Codes to Multicore Microprocessor CPUs''' [[http://home.eckerd.edu/~cickovtm/CS410/moving.pdf PDF]], ''Paul R. Woodward, Jagan Jayaraj, Pei-Hung Lin, and Pen-Chung Yew, University of Minnesota''
+
+*'''Directionally Unsplit Hydrodynamic Schemes with Hybrid MPI/OpenMP/GPU Parallelization in AMR''' [[http://arxiv.org/pdf/1103.3373v1.pdf PDF]], ''Hsi-Yu Schive, Ui-Han Zhang, Tzihong Chiueh, National Taiwan University''
+
+-----
+
+=== Misc ===
+
+*[raw-attachment:uintah-eclipse-prefs.epf Eclipse IDE preference file]. This has code formatting, etc predefined and makes life easier if you are using the Eclipse IDE for Uintah development.
+
+-----
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

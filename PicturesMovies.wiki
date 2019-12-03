@@ -1,0 +1,97 @@
+
+
+=== Generating Movies and Images via the command line ===
+
+VisIt provides several ways to generate movies and a series of images: http://www.visitusers.org/index.php?title=Making_Movies
+
+Each of these techniques generates the image frames in a sequential manner. To speed up this process on various HPC machines a script has been created that will spawn off a series of small jobs that will generate the frames in batches of 25-50. That is if one wants to generate 500 frames one can specify 10 batch jobs that will each create 50 frames. Depending on the available resources these job can run sequentially or concurrently. This concurrency is not to be confused with the parallelism that may be used for generating each individual frame. We call concurrency approach the "shotgun" blast and is invoked with the "-concurrent" option.
+
+The script utilizes the session file saved by the user for specifying the plots as well as the runtime machine launch profile. For instance, a user working on their local machine would remotely access their data on an HPC machine. Once satisfied with the plots the session file would be saved and then copied over to the remote machine. On the remote machine the script would be run:
+
+Usage: ./visit_movie_script.sh <movie name> <start frame> <end frame> <frames per batch> <session file>
+       [-concurrent]
+
+       [-geometry <width>x<height>] [-format <image format>]
+
+       [-nn <Number of nodes>] [-npn <Number of processors per node>] [-time <Maximum job run time>]
+
+       [-bank <Bank from which to draw resources>] [-partition <Partition to utilize>]
+
+
+The required arguments are:
+
+       <movie name>        Name of the saved movie, if the directory does not exist it will be created.
+
+       <start frame>          The first frame to render
+
+       <end frame>           The last frame to render
+
+       <frames per batch> The number of frames per batch (suggested number 20-30)
+
+       <session file>          Previously saved VisIt session file.
+
+The optional argument specific to the script:
+
+       [-concurrent]            Spawn the jobs to run concurrently otherwise run each job sequentially.
+
+The remaining optional arguments are the same arguments as if one would pass calling directly to VisIt: http://www.visitusers.org/index.php?title=Making_Movies#Command_line_arguments
+
+
+The output will be a series of frames starting the with movie name followed by the batch job number and the frame number. With each batch the frame number will begin with 0 (This is change in VisIt 2.7.3 when a -frame flag will be utilized). For a job generating 10 frames per batch the numbering will be the following:
+
+movie00000, movie00001, movie00002, …, movie00010
+
+movie10000, movie10001, movie10002, …, movie10010
+
+When collating for a movie most codecs will accept frames that are sequential but not contiguous. For 2.7.3 the numbering will directly reflect the frame number.
+
+
+NOTE: The launch profile saved in the session file should be a minimal subset of the arguments needed as it has been found that optional arguments may be interpreted by both VisIt and qsub with unexpected results. For example, both Visit and qsub can interpret the "-l" argument. If running sequentially the "-l" argument is interpreted correctly. However, that is not the case when running using the "-shotgun" option. This is because in the sequential mode VisIt launches qsub whereas in the shotgun mode qsub launches VisIt. As such, the arguments are interpreted in a different order.
+
+The script can be down loaded here: http://www.sci.utah.edu/devbuilds/icse/visit/misc/visit_movie_script.sh
+
+NOTE: The script is specific to ash.hpc.utah.edu and it's batch system, qsub. As such, it will need to be customized to each machine.
+
+
+=== Generating Pictures ===
+
+Once you have launched VisIt and visualized your dataset, go to the ''Controls'' menu and click on the ''Command'' option. This launches the following window,
+
+[[Image(Command_Window.png)]]
+
+Paste the following script in one of the tab windows,
+
+<pre>
+s = SaveWindowAttributes()
+s.format = s.PNG
+s.fileName = "output.uda"
+s.resConstraint = 0
+s.width, s.height = 1024, 1024
+s.quality = 100
+s.screenCapture = 1
+SetSaveWindowAttributes(s)
+
+for state in range(TimeSliderGetNStates()):
+ SetTimeSliderState(state)
+ SaveWindow()
+</pre>
+
+Now, either click on ''Execute'' - which executes the script thereafter and starts producing screenshots for all timesteps, or click on the ''Make macro'' button - which stores the script as a macro (as a button on the gui). The macro has to be named, if you select this option. Let's suppose you name it ''make_movie''.
+
+If you select the macro option, you would have to go to the ''Controls'' menu and click on ''Macros''. This launches the ''Macros'' window.
+ 
+[[Image(Macros.png)]]
+
+Click on the ''make_movie'' button and it will start generating images in the bin folder of your installation.
+
+The script can be modified to generate different image formats. Some of them are,
+
+TIFF, BMP, PNG, JPEG, PPM, RGB
+
+You would need to change the extension of the ''format'' parameter.
+
+Similarly, the width and height of the images can also be changed. The parameter ''screenCapture'' can be changed to ''0'' to save rendered images (more memory intensive).
+
+
+
+{{TracNotice|{{PAGENAME}}}}

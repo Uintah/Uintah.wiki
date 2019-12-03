@@ -1,0 +1,60 @@
+
+=== Remote Machines ===
+
+We provide builds of VisIt on ash, ember, and prism. Please note: while older versions of VisIt may still exist on these machines, we can only support one version due to limited resources. If you have trouble please first upgrade your local installation to the latest supported version.
+
+We provide default host profiles for these machines. After starting VisIt goto Options->Host Profiles. Select the Remote Profiles tab from the vertical bar. Select update to get a list of profiles. Drag the profile you wish to use to "Hosts" box on the left. Edit the profile to match your desired options (i.e. add your UID, select the correct bank, etc.).
+
+==== ash.chpc.utah.edu ====
+
+Installation directory: '''/uufs/ash.peaks/sys/pkg/VisIt/Install/gcc'''
+
+For VisIt 2.7.X and forward on ash there is an issue with the system version of libxml2 (2.7.6) that causes a crash in the Uintah reader. As such, version 2.9.1 of libxml2 must be used. On ash edit your .tcshrc file and add the following to the Ash specific initializations. One should have something like the following which sets the required MPI executable and library paths (mvapich2 Version 1.9) as well as the libxml2 path:
+
+<pre>
+#------------------------------------------------------------------------------
+# Do Ash specific initializations
+    else if ($UUFSCELL == "ash.peaks") then
+      module load gcc cmake mvapich2 libxml2
+</pre>
+
+==== ember.chpc.utah.edu ====
+
+Installation directory: '''/uufs/ember.arches/sys/pkg/VisIt/Install/gcc'''
+
+For VisIt 2.7.X and forward on ember there is an issue with the system version of libxml2 (2.7.6) that causes a crash in the Uintah reader. As such, version 2.9.1 of libxml2 must be used. On ember edit your .tcshrc file and add the following to the Ember specific initializations. One should have something like the following which sets the required MPI executable and library paths (mvapich2 Version 1.9) as well as the libxml2 path:
+
+<pre>
+#---------------------------------------------------------------------
+# Do Ember specific initializations
+    else if ( $UUFSCELL == "ember.arches") then
+      module load gcc cmake mvapich2 libxml2
+</pre>
+
+Because the above modifies the library path for all executables one should also reconfigure their local Uintah build on ash and ember to use the 2.9.1 version of libxml2 as well.
+
+<pre>
+  --with-libxml2=/uufs/chpc.utah.edu/sys/pkg/libxml2/2.9.1
+</pre>
+
+Otherwise, there might be a side affect of compiling/linking using the system version 2.7.6 and running with the 2.9.1 version.
+
+
+==== prism.crsim.utah.edu ====
+
+Installation directory: '''/usr/local/visit'''
+
+
+
+
+==== longhorn.tacc.utexas.edu ====
+
+More information at [[Longhorn]].
+
+==== ranger.tacc.utexas.edu ====
+
+Since they share drive space, just use [[Longhorn]] for rendering data produced by Ranger.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,199 @@
+
+=== Manta C-SAFE Scene Quick-Start Instructions ===
+
+==== WX Stuff ====
+
+Make sure you have your WX environment variables set.
+
+==== Data ====
+To speed up loading data, you may wish to set CSAFE_DATA_DIR to the location of your data.
+<pre>
+> setenv CSAFE_DATA_DIR /scratch/my/data
+</pre>
+This path will be used as the initial location for the "Add/Remove Data Files" menu.
+
+==== Setting Up ====
+
+First you need to set up paths for python.  Run the command (depending on your shell):
+<pre>
+> source ${MANTA_BUILD_DIRECTORY}/bin/pythonpath.[sh|csh]
+</pre>
+
+*Note: You may wish to add the above 'source' line to your .cshrc/.bashrc file.
+
+==== Running ====
+
+Run the demo.  First cd into ${MANTA_SRC_DIRECTORY}/scenes/csafe/python. Then run:
+
+<pre>
+> python csafe_scene.py
+</pre>
+
+==== Caveats ====
+*You can ignore the "Gtk-CRITICAL **: file gtkrange.c" message reported when the C-SAFE scene if first run.
+
+*A common problem is forgetting to source the python setup script (as shown above).  In this case, you will see something like this:
+<pre>
+> python csafe_scene.py
+Traceback (most recent call last):
+  File "csafe_scene.py", line 42, in ?
+    from manta import *
+ImportError: No module named manta
+</pre>
+
+=== Creating and Visualizing Data in the CSAFE Demo ===
+
+==== Making NRRDS ====
+The first step in visualizing data is to convert it to nrrd. Manta uses the exact same nrrd volumes as RTRT. A brief tutorial by James Bigler can be found [[makingnrrd| here]].
+
+Currently, AMR data must be processed into a single-level NRRD using uda2nrrd. A modification to uda2nrrd that allows patches to be stored separately in a directory hierarchy is in the works.
+
+Here is an example:
+
+<pre>
+...<bin>/Packages/Uintah/StandAlone/tools/uda2nrrd/uda2nrrd \
+            -uda /home/sci/knolla/csafe_data/AMR_HotBlob.uda -a -v temp_CC
+</pre>
+
+Note the -a specifies that AMR data at all levels should be exported.
+
+Manta, like RTRT, requires a plaintext file listing all desired timesteps of the volume data/particle For example,
+
+<pre>
+/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/temp_CC_t000001.nrrd
+/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/temp_CC_t000011.nrrd
+/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/temp_CC_t000021.nrrd
+/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/temp_CC_t000031.nrrd
+/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/temp_CC_t000041.nrrd
+</pre>
+
+Here is another example for sphere/volume data, a subset of the original RTRT demo by James Bigler:
+
+<pre>
+/scratch/bigler/e2e3d/alc/temp_CC/temp_CC_M02_0000.nrrd
+/scratch/bigler/e2e3d/alc/spheredata/spheredata000.crop.nhdr
+/scratch/bigler/e2e3d/alc/temp_CC/temp_CC_M02_0002.nrrd
+/scratch/bigler/e2e3d/alc/spheredata/spheredata002.crop.nhdr
+/scratch/bigler/e2e3d/alc/temp_CC/temp_CC_M02_0004.nrrd
+/scratch/bigler/e2e3d/alc/spheredata/spheredata004.crop.nhdr
+/scratch/bigler/e2e3d/alc/temp_CC/temp_CC_M02_0006.nrrd
+/scratch/bigler/e2e3d/alc/spheredata/spheredata006.crop.nhdr
+/scratch/bigler/e2e3d/alc/temp_CC/temp_CC_M02_0008.nrrd
+/scratch/bigler/e2e3d/alc/spheredata/spheredata008.crop.nhdr
+</pre>
+
+IMPORTANT: For particle data, the Manta demo requires .nhdr files, not .raw files. Thus, the nrrdlists for Manta and RTRT are different!
+
+Also note that a stray line at the end of the list file can cause reading errors (and a rather ungraceful exit); be careful.
+
+=== Running Manta ===
+
+
+<pre>
+> use python25
+> cd /usr/gapps/uintah/VisTools/Manta/Atlas/
+> source build/bin/pythonpath.csh
+> cd scenes/csafe/python
+> python csafe_demo.py
+</pre>
+
+The usual Manta/RTRT commands apply. Common options are:
+
+<pre>
+-np=8   (number of processors)
+-nrrdlist=[path to nrrdlist]
+-g           (pre-generate)
+</pre>
+
+For example, to preload the amr-hotblob data on /g/23/knolla and render using 8 threads: 
+
+<pre>
+python csafe_demo.py -np=8 -nrrdlist=/g/g23/knolla/csafe_data/AMR_HotBlob.nrrd/list-amr-hotblob -g
+</pre>
+
+
+
+=== Manta - Updraft Build Instructions ===
+
+==== SVN - Get the code: ====
+svn co https://gforge.sci.utah.edu/svn/Manta/trunk
+
+==== Required Software ====
+*cmake, swig, wx - All found in /uufs/updraft.arches/sys/pkg/scirun_tp/
+
+==== CMake ====
+
+You must use CMake to build Manta:
+
+<pre>
+> svn co (from above)
+> cd Manta
+> mkdir updraft64opt-gcc4
+> cd updraft64opt-gcc4
+> setenv CC gcc4
+> setenv CXX g++4
+> ccmake (above path/cmake-install/bin/) ../src  ( ** put the full path in ** )
+</pre>
+
+In ccmake UI:
+
+*'c' to do initial configuration
+*'t' to toggle on all variables
+*'/FOUND_TEEM_BIN' will search for a variable named 'FOUND_TEEM_BIN'.  'n' searches for the next occurrence.
+
+
+*Find 'FOUND_TEEM_BIN' (should be defined as 'not found') and press 'Enter' (to start editing the field.)
+**Type in /uufs/updraft.arches/sys/pkg/scirun_tp/teem-install/bin.  Press 'Enter', then 'c'.
+**An error occurs, press 'e',m then find 'FOUND_TEEMCONFIG_CMAKE'.
+***Type in /uufs/updraft.arches/sys/pkg/scirun_tp/teem-install/lib/Teem-1.10.0/TeemConfig.cmake, then 'Enter'.
+**'c' to configure again to verify that it worked.
+      
+**Find 'BUILD_SWIG_INTERFACE' and press 'Enter' to toggle to 'ON'.  'c' to configure.
+**Find 'SWIG_DIR' and type in: /uufs/arches/sys/pkg/swig/std
+**Find 'SWIG_EXECUTABLE and type in: /uufs/arches/sys/pkg/swig/std/bin/swig
+**'c' and then 'g'
+
+==== Environment Variables ====
+Setting the following variables in your .cshrc file will save you some time:
+<pre>
+set WX = /uufs/updraft.arches/sys/pkg/scirun_tp/wx-install/wxPython-for-python2.6
+if (-d $WX/wxPython ) then
+    set WXPATH = $WX/wxPython
+    set WXLIB  = $WX/lib
+else
+    echo "WARNING (.cshrc): couldn't set WXPATH..."
+    echo "                  $WX/wxPython doesn't appear to exist!"
+endif
+unset WX
+# If you set the following variable, then Manta will automatically open the specified
+# directory first when loading data sets:
+#
+setenv CSAFE_DATA_DIR /scratch/uintah/dav/data/flare
+</pre>
+
+==== Make and Run ====
+
+*Notes:
+**Python must be version 2.4 or above.  On updraft, you should use: /uufs/chpc.utah.edu/sys/pkg/python/std/bin/python
+<pre>
+> make -j8
+> bin/manta    (to verify that the basic engine is working)
+> source bin/pythonpath.csh  (assuming you are running a csh)
+
+# If you set WXPATH and WXLIB (see above) in your .cshrc file, then you do NOT need 
+# to do the following two lines:
+> setenv PYTHONPATH /uufs/updraft.arches/sys/pkg/scirun_tp/wx-install/wxPython-for-python2.6/wxPyton:$PYTHONPATH
+> setenv LD_LIBRARY_PATH /uufs/updraft.arches/sys/pkg/scirun_tp/wx-install/wxPython-for-python2.6/lib
+
+> cd ../src/scenes/csafe/python
+> python csafe_demo.py  # Make sure you are using a 2.4+ version of python.
+</pre>
+
+==== Other Information ====
+
+For more help, see [http://mantawiki.sci.utah.edu/manta/index.php/CSAFE Generic C-SAFE visualization scene instructions.]
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

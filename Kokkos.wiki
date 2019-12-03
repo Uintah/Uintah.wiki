@@ -1,0 +1,659 @@
+
+'''Last Modified: 06/04/2018'''
+
+[[PageOutline(2-6,,inline)]]
+
+----
+
+=== Enabling Kokkos Support Within Uintah Tasks ===
+
+<pre>
+Coming soon.
+
+Changes for loop statements, DW variables, Arches task tagging.
+</pre>
+
+----
+
+=== Building Uintah with Kokkos ===
+
+Uintah can be built with Kokkos one of two ways: (1) automatically using a default Kokkos installation, or (2) using a custom Kokkos installation.
+
+Examples of Kokkos-based Uintah builds can be found [http://uintah-build.sci.utah.edu/trac/wiki/Kokkos#BuildExamples here].
+
+''NOTE:'' Files using '''#define UINTAH_ENABLE_KOKKOS''' must add '''#include <sci_defs/kokkos_defs.h>''' to manage this macro.
+
+----
+
+==== Using a Default Kokkos Installation ====
+
+To automatically download and build Kokkos (release 2.5.00) when building Uintah, add the following to the Uintah configure line:
+
+<pre>
+--enable-kokkos
+</pre>
+
+----
+
+==== Using a Custom Kokkos Installation ====
+
+To specify a custom Kokkos installation when building Uintah, add the following to the Uintah configure line:
+
+<pre>
+--with-kokkos=DIR
+</pre>
+
+Kokkos installation instructions can be found in:
+
+<pre>
+src/build_scripts/build_kokkos_deprecated
+</pre>
+
+''NOTE:'' Mira installations required the following changes:
+
+<pre>
+/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/src/gcc/kokkos/src/generate_makefile.bash \
+  --prefix=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/kokkos \
+  --kokkos-path=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/src/gcc/kokkos/src \
+  --with-openmp \
+  --with-serial \
+  --with-options=disable_profiling \
+  --cxxflags="-fopenmp"
+</pre>
+
+----
+
+=== Running Uintah with Kokkos ===
+
+By default, Kokkos-enabled code within Uintah is executed using the Kokkos-OpenMP Scheduler.
+
+This scheduler uses an MPI+Kokkos hybrid parallelism model and allows code featured within a '''Uintah::parallel_for''' or '''Uintah::parallel_reduce_<type>''' to be executed using multiple OpenMP threads (via the Kokkos::OpenMP back-end) as opposed to a single thread with the MPI-Only Scheduler.
+
+''NOTE:'' This scheduler requires an MPI build featuring '''MPI_THREAD_MULTIPLE''' support to run with multiple partitions per MPI process.
+
+----
+
+==== About the Kokkos-OpenMP Scheduler ====
+
+The Kokkos-OpenMP Scheduler enables parallel execution of Kokkos-based tasks and/or existing serial tasks within an MPI process.
+
+This is accomplished using '''Kokkos::OpenMP::partition_master''', which allows Kokkos to partition any master thread into multiple master threads.
+
+This partitioning allows multiple threads to invoke Uintah tasks.
+
+Scheduler logic is based upon that of the Unified Scheduler, where individual threads are used as task runners.
+
+In the context of the Kokkos-OpenMP Scheduler, individual partitions are used as task runners.
+
+Individual partitions execute Kokkos-based tasks in parallel across the OpenMP threads belonging to that partition and existing serial tasks serially.
+
+----
+
+==== Using the Kokkos-OpenMP Scheduler ====
+
+An example run command invoking the Kokkos-OpenMP Scheduler can be found below:
+
+<pre>
+export OMP_NESTED=true
+export OMP_NUM_THREADS=<#threadsPerProcess>
+export OMP_PROC_BIND=spread,spread
+export OMP_PLACES=threads
+
+mpirun -np <#processes> ./sus -npartitions <#partitions> -nthreadsperpartition <#threadsPerPartition> <ups_input>
+</pre>
+
+Notes:
+
+*'''<#processes>''' corresponds to the number of MPI processes to run with.
+
+*'''<#threadsPerProcess>''' corresponds to the total number of OpenMP threads per MPI process.
+
+*'''<#partitions>''' corresponds to the number of partitions to divide OpenMP threads into within an MPI process.
+
+*'''<#threadsPerPartition>''' corresponds to the number of OpenMP threads per partition.
+
+*When running with multiple partitions per MPI process, '''OMP_NESTED''' must be set to true.
+
+*The '''OMP_PROC_BIND''' and '''OMP_PLACES''' environment variables manage thread placement. The above values are recommended defaults. More on these environment variables can be found within the specification linked in the [http://uintah-build.sci.utah.edu/trac/wiki/Kokkos#AdditionalResources Additional Resources] section.
+
+*When running with multiple partitions per MPI process, specify two affinity patterns for '''OMP_PROC_BIND'''. The leftmost affinity pattern describes how partitions are distributed within an MPI process. The rightmost affinity pattern describes how threads are distributed within a partition. To avoid oversubscription, '''spread''' is recommended for the leftmost affinity pattern to sub-partition a socket into groups of cores.
+
+*When using Intel MPI, the [https://software.intel.com/en-us/mpi-developer-reference-linux-interoperability-with-openmp-api I_MPI_PIN_DOMAIN] environment variable is helpful for undersubscribing cores/nodes.
+
+*The 68-core Knights Landing features two quadrants with 18 cores and two quadrants with 16 cores. When running across 64 cores, the environment variable below can be use to exclude the additional cores within Quadrants 0 and 1 to evenly distribute threads across quadrants.
+
+<pre>
+export I_MPI_PIN_PROCESSOR_EXCLUDE_LIST=16,17,34,35,84,85,102,103,152,153,170,171,220,221,238,239
+</pre>
+
+----
+
+=== How Uintah's Task Execution Model Changes with MPI+Kokkos ===
+
+Uintah's MPI-only parallelism model uses the MPI-Only Scheduler, which features serial execution of single-threaded tasks within an MPI process.
+
+Uintah's MPI+Kokkos hybrid parallelism models uses the Kokkos-OpenMP Scheduler, which enables parallel execution of multi-threaded tasks within an MPI process.
+
+The Kokkos-OpenMP Scheduler offers a new level of control over task granularity.
+
+Specifically, this scheduler allows one to specify how many tasks are simultaneously executing within an MPI process and how many threads are used to execute each task.
+
+This is accomplished using OpenMP thread partitions, each of which feature a subset of available OpenMP threads and are used to execute tasks.
+
+In the context of the MPI-Only Scheduler, 1 MPI process executes 1 task at a time using a single thread.
+
+In the context of the Kokkos-OpenMP Scheduler, 1 OpenMP thread partition executes 1 task at a time using the subset of OpenMP threads belonging to that partition.
+
+----
+
+==== Run Configuration Examples ====
+
+Below are a series of examples demonstrating task execution on an 8-core node in the context of both the MPI-Only Scheduler and the Kokkos-OpenMP Scheduler, where each blue box corresponds to an executing task.
+
+----
+
+'''8 Simultaneously Executing Tasks using 1 Thread per Task:'''
+
+[[Image(8-1.png, border=1, nolink, 500px)]]
+
+Notes:
+
+*Using the MPI-Only Scheduler, specify '''-np 8''' to run with 8 MPI processes featuring 1 thread per MPI process.
+
+*Using the Kokkos-OpenMP Scheduler, specify '''-np 1''', '''-npartitions 8''', and '''-nthreadsperpartition 1''' to run with 1 MPI process featuring 8 OpenMP thread partitions with 1 OpenMP thread per partition.
+
+----
+
+'''4 Simultaneously Executing Tasks using 2 Threads per Task:'''
+
+[[Image(4-2.png, border=1, nolink, 500px)]]
+
+Notes:
+
+*This run configuration is not supported by the MPI-Only Scheduler.
+
+*Using the Kokkos-OpenMP Scheduler, specify '''-np 1''', '''-npartitions 4''', and '''-nthreadsperpartition 2''' to run with 1 MPI process featuring 4 OpenMP thread partitions with 2 OpenMP threads per partition.
+
+----
+
+'''2 Simultaneously Executing Tasks using 4 Threads per Task:'''
+
+[[Image(2-4.png, border=1, nolink, 500px)]]
+
+Notes:
+
+*This run configuration is not supported by the MPI-Only Scheduler.
+
+*Using the Kokkos-OpenMP Scheduler, specify '''-np 1''', '''-npartitions 2''', and '''-nthreadsperpartition 4''' to run with 1 MPI process featuring 2 OpenMP thread partitions with 4 OpenMP threads per partition.
+
+----
+
+'''1 Executing Task using 8 Threads per Task:'''
+
+[[Image(1-8.png, border=1, nolink, 500px)]]
+
+Notes:
+
+*This run configuration is not supported by the MPI-Only Scheduler.
+
+*Using the Kokkos-OpenMP Scheduler, specify '''-np 1''', '''-npartitions 1''', and '''-nthreadsperpartition 8''' to run with 1 MPI process featuring 1 OpenMP thread partition with 8 OpenMP threads.
+
+----
+
+=== Verifying the Intended Run Configuration ===
+
+When using the Kokkos-OpenMP Scheduler, thread placement is critical to performance due to the use of nested OpenMP within Kokkos::OpenMP::partition_master.
+
+To avoid oversubscription, OpenMP thread partitions must be spread across places within an MPI process to sub-partition a socket into groups of cores.
+
+When using all cores/threads on a socket, the environment variables featured in the example run command [http://uintah-build.sci.utah.edu/trac/wiki/Kokkos#UsingtheKokkos-OpenMPScheduler above] should suffice for sensible thread placement.
+
+When running with fewer threads than there are cores/threads on a socket, it is recommended to verify that an executable is run as intended.
+
+----
+
+==== Mapping the Layout of a Node with hwloc ====
+
+To help understand the layout of a node, install [https://www.open-mpi.org/projects/hwloc/ hwloc] and use the '''lstopo <filename>.png''' command to generate a graphical representation of the node's topology.
+
+The resulting topology provides information on memory hierarchy, cache sharing, cores, hyper-threads, etc.
+
+An example layout for a dual-socket node featuring 8 cores per socket with 2 hyper-threads per core can be found below:
+
+[[Image(titan4.png, border=1, nolink, 900px)]]
+
+----
+
+==== Verifying Thread Placement with ps ====
+
+Note that in the layout above, each hyper-thread features a unique ID (e.g. PU P!#0).
+
+When experimenting with OpenMP environment variables, '''ps''' can be used to match running processes to these indices using the command below:
+
+<pre>
+ps r -T U <username> -o euser,pid,spid,psr,state,time,cmd
+</pre>
+
+As an example, consider the case of 4 simultaneously executing tasks running across this node as shown below:
+
+[[Image(titan4-example.png, border=1, nolink, 900px)]]
+
+Using the Kokkos-OpenMP Scheduler, this run configuration is achieved using 1 MPI process featuring 4 OpenMP thread partitions with 8 OpenMP threads per partition.
+
+For this run configuration, P!#0, P!#4, P!#8, and P!#12 correspond to the master threads for each OpenMP thread partition with the remaining threads corresponding to the worker threads within each OpenMP thread partition when using the environment variables featured in the example run command [http://uintah-build.sci.utah.edu/trac/wiki/Kokkos#UsingtheKokkos-OpenMPScheduler above].
+
+An example of the output provided by '''ps''' for this run configuration can be found below:
+
+[[Image(ps.png, border=1, nolink)]]
+
+The output above can be used to verify thread placement by examining the grouping and ordering of values within the PSR column.
+
+When using the Kokkos-OpenMP Scheduler, two levels of nesting is used to enable use of multiple OpenMP thread partitions with multiple OpenMP threads per partition within an MPI process.
+
+The outer level of nesting creates the master threads for each OpenMP thread partition.
+
+The inner level of nesting creates the worker threads within each OpenMP thread partition.
+
+This in mind, a group of threads corresponding to the master threads for each OpenMP thread partition are created first, with groups of threads corresponding to the worker threads within each OpenMP thread partition created next.
+
+Referring to the output above, the upper red box shows PSR 0, 4, 8, and 12 appearing first.
+
+For this run configuration, these threads correspond to the master threads for each OpenMP thread partition.
+
+Referring again to the output above, the lower red box shows threads 16, 1, 17, 2, 18, 3, and 19 appearing in order.
+
+For this run configuration, these threads correspond to the worker threads within the OpenMP thread partition associated with master thread 0.
+
+''NOTE:'' While worker threads within an OpenMP thread partition are listed in order, ordering is not preserved across groups of worker threads (e.g. the group of worker threads belonging to the OpenMP thread partition associated with master thread 12 may appear before those of master thread 0, as is shown here).
+
+----
+
+==== Verifying Thread Placement with htop ====
+
+For coarse grained verification of thread placement, a useful alternative to ps is [http://hisham.hm/htop/ htop].
+
+'''htop''' provides a real-time view of the information provided by ps.
+
+This alternative is helpful for verifying general placement when running with fewer threads than there are cores/threads on a socket.
+
+An example of the output provided by '''htop''' can be found below:
+
+[[Image(htop.png, border=1, nolink)]]
+
+----
+
+=== Refactoring Best Practices ===
+
+Use of '''Uintah::parallel_<pattern>''' only enables support for the use of Kokkos.
+
+Additional changes may be needed within loops for successful compilation, execution, and correctness when using Kokkos back-ends.
+
+For new refactors, it is recommended to first refactor for the '''Kokkos::OpenMP''' back-end and then refactor for the '''Kokkos::Cuda''' back-end.
+
+Below are a collection of lessons from efforts refactoring loops to support the '''Kokkos::OpenMP''' and '''Kokkos::Cuda''' back-ends.
+
+A collection of adoption recommendations maintained by the Kokkos development team can be found [https://github.com/kokkos/kokkos/wiki/Interoperability here].
+
+----
+
+To properly support the '''Kokkos::OpenMP''' back-end:
+
+*Ensure that loops are written in a thread-safe manner by declaring temporary variables that are unique to an individual cell inside of a loop as opposed to outside (see below). 
+
+<pre>
+// NOT thread-safe when each i,j,k needs its own dudx, dudy, dudz
+//double dudx = 0.0;
+//double dudy = 0.0;
+//double dudz = 0.0;
+
+Uintah::parallel_for( x_range, [&]( int i, int j, int k ) {
+
+  // Thread-safe when each i,j,k needs its own dudx, dudy, dudz
+  double dudx = 0.0;
+  double dudy = 0.0;
+  double dudz = 0.0;
+</pre>
+
+----
+
+Once thread-safe, to properly support the '''Kokkos::Cuda''' back-end:
+
+*Eliminate use of C++ standard library classes and functions that do not have CUDA equivalents (e.g. replace '''std::cout''' with '''printf''', replace '''std::string''' with null-terminated arrays of characters, hard-code '''std::accumulate''').
+
+*Drop use of '''std::''' before C++ standard library classes and functions that do have CUDA equivalents (e.g. replace '''std::fabs''' with '''fabs''', replace '''std::fmax''' with '''fmax''', replace '''std::fmin''' with '''fmin''').
+
+*Replace '''std::vector''' with arrays of plain-old-data (e.g. double, int, etc) where possible. Otherwise, use '''Kokkos::vector''' as needed. More on '''std::vector''' and '''Kokkos::vector''' can be found in [https://github.com/kokkos/kokkos/wiki/Interoperability Section 12.3.3 here].
+
+*Allocate/free memory outside of loops. Memory must be managed outside of loops for portability (e.g. to enable allocation across multiple Kokkos memory spaces).
+
+*Place arrays inside of a struct to pass them into a lambda. Passing an array itself into a lambda captures the host memory pointer address, which is not accessible from a GPU.
+
+*Copy class data member into local variables to pass them into a lambda. Passing members accessed via a [https://en.cppreference.com/w/cpp/language/this C++ this pointer] into a lambda captures the host memory this pointer address, which is not accessible from a GPU.
+
+Notes:
+
+*A collection of C/C++ functionality supported by CUDA can be found [https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#c-cplusplus-language-support here].
+
+*A collection of C/C++ standard library math functions supported in CUDA device code can be found [https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html#mathematical-functions-appendix here].
+
+----
+
+More general lessons include:
+
+*Favor using lambdas, instead of functors, for parallel patterns. Functors require duplication of parameter lists across multiple locations. This can be problematic for large parameter lists. An example of the differences between approaches can be found [http://uintah-build.sci.utah.edu/trac/wiki/Kokkos#Functorsvs.Lambdas here].
+
+*Use plain-old-data (e.g. double, int, etc) as much as possible (e.g. replace '''Uintah::IntVector''' with arrays of integers, replace '''Uintah::Vector''' with arrays of doubles). This avoids temporary object construction and deep object hierarchies.
+
+*Annotate inlined functions with '''KOKKOS_INLINE_FUNCTION'''.
+
+*Use the Kokkos pseudorandom number generator to avoid having to manage multiple generators.
+
+----
+
+=== Debugging Tools ===
+
+==== Archer - Thread Safety ====
+
+[https://pruners.github.io/archer/ Archer] is a data race detection tool for OpenMP applications that is available for download at https://github.com/PRUNERS/archer.
+
+Archer can be installed through [https://spack.readthedocs.io/en/latest/ Spack] using the commands below:
+
+<pre>
+git clone https://github.com/LLNL/spack
+spack/bin/spack install archer
+</pre>
+
+''NOTE:'' Archer requires Clang/LLVM version 3.9 or greater and CMake version 3.4.3 or greater.
+
+If no compilers are found, Spack's compiler list can be updated as shown below:
+
+<pre>
+spack compiler find
+</pre>
+
+If compiler conflicts arise during installation, a different compiler can be specified as shown below:
+
+<pre>
+spack/bin/spack install archer %<compiler_name>
+</pre>
+
+If library conflicts arise during installation, available versions of a library can be queried and specified during installation as shown below:
+
+<pre>
+spack versions <library_name>
+spack install <library_name>@<library_version>
+</pre>
+
+Once complete, the Archer installation can be found in '''spack/opt/spack/<machine-specific-directories>/archer-<version-specific-info>'''.
+
+An example path and environment setup can be found below:
+
+<pre>
+export PATH=/home/jholm/installs/tarballs/spack/opt/spack/linux-ubuntu17.04-x86_64/gcc-6.3.0/archer-1.0.0-4uvwfhe3b2esa6wmb7cg4bbet4h3ulrq/bin:$PATH
+export LD_LIBRARY_PATH=/home/jholm/installs/tarballs/spack/opt/spack/linux-ubuntu17.04-x86_64/gcc-6.3.0/archer-1.0.0-4uvwfhe3b2esa6wmb7cg4bbet4h3ulrq/lib:$LD_LIBRARY_PATH
+</pre>
+
+Once installed, Uintah can be built with Archer by adding the following to your configure line and compiling with '''clang-archer''':
+
+<pre>
+LDFLAGS='-L$INSTALL_PATH/lib -larcher'
+</pre>
+
+An example of building Uintah with Archer can be found below:
+
+<pre>
+Coming soon.
+</pre>
+
+Example output can be found below:
+
+<pre>
+Coming soon.
+</pre>
+
+As an alternative to Spack, manual build instructions can be found [https://github.com/PRUNERS/archer/blob/master/README.md#org8fb89d4 here].
+
+Additional information about Archer usage, including an example, can be found [https://github.com/PRUNERS/archer/blob/master/README.md#orgd3b04f0 here].
+
+----
+
+=== Additional Resources ===
+
+A collection of Kokkos tutorials can be found [https://github.com/kokkos/kokkos-tutorials here].
+
+The Kokkos programming guide can be found in '''<KOKKOS_SRC_DIR>/doc/Kokkos_PG.pdf'''.
+
+Overviews of OpenMP nesting and thread affinity can be found [https://www.nersc.gov/assets/Uploads/Nested-OpenMP-NUG-20151008.pdf here] and [https://www.cct.lsu.edu/mardi_gras_conf_2014/michael_wong_openmp.pdf here].
+
+Overviews of Intel Knights Landing-specific process and thread affinity can be found [https://www.nersc.gov/assets/Uploads/IXPUG-2016-HelenHe.pdf here] and [https://portal.xsede.org/documents/10308/1417997/IXPUG16-KNL_MPI_Hybrid.pdf/ba4d94c7-6687-4348-b727-3f59a212f47e here].
+
+Additional information about OpenMP-based thread affinity, specifically usage of '''OMP_PROC_BIND''' and '''OMP_PLACES''', can be found within Sections 2.5.2, 4.4, and 4.5 of the [http://www.openmp.org/wp-content/uploads/openmp-4.5.pdf OpenMP Specification].
+
+Additional information about Intel MPI-based processing pinning can be found [https://software.intel.com/en-us/mpi-developer-reference-linux-interoperability-with-openmp-api here] and [https://software.intel.com/en-us/node/528818 here].
+
+Additional information about Intel Xeon Phi-specific process and thread affinity can be found [https://software.intel.com/en-us/articles/process-and-thread-affinity-for-intel-xeon-phi-processors-x200 here].
+
+----
+
+==== Build Examples ====
+
+==== ALCF Mira and Cetus ====
+
+An example Uintah configure line using the bgclangc++11 compilers on [https://www.alcf.anl.gov/user-guides/computational-systems#mira-(bg/q) Mira] and [https://www.alcf.anl.gov/user-guides/computational-systems#cetus-(bg/q) Cetus] can be found below:
+
+<pre>
+../src-komp/configure \
+  --with-mpi=built-in \
+  --with-zlib=/soft/libraries/alcf/current/gcc/ZLIB \
+  --with-boost=/soft/libraries/alcf/20130312/gcc/BOOST_1_54 \
+  --with-blas=/soft/libraries/alcf/current/gcc/BLAS64 \
+  --with-lapack=/soft/libraries/alcf/current/gcc/LAPACK64 \
+  --with-libxml2=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/libxml2 \
+  --with-hypre=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/hypre-2.11.2-omp \
+  --with-kokkos=/gpfs/mira-fs0/projects/SoPE_3/utah/pkgs/gcc/kokkos \
+  --without-petsc \
+  --enable-optimize="-g -O2" \
+  --enable-static \
+  --enable-arches \
+  --enable-wasatch_3p=radprops,tabprops \
+  CC=mpicc \
+  CXX=mpicxx \
+  F77=gfortran
+</pre>
+
+An example job submission can be found below:
+
+<pre>
+qsub -M damodars@sci.utah.edu -A SoPE_3 -t 00:05:00 -n 1 --mode c1 -O t_1 --env "LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/soft/libraries/boost/1.56.0/cnk-bgclang++11/current/lib/:$HOME/installs/libxml2-2.9.1/lib" --env OMP_NUM_THREADS=16,4 --env "OMP_NESTED=true" --env "OMP_PROC_BIND=spread,spread" --env "OMP_PLACES=threads" --env "SCI_DEBUG=ComponentTimings:+" ./kokkos_sus_new  -npartitions 16 -nthreadsperpartition 4 -do_not_validate -mpi almgren-mms.ups
+</pre>
+
+More on Mira usage can be found [http://uintah-build.sci.utah.edu/trac/wiki/Mira here].
+
+----
+
+==== ALCF Theta ====
+
+An example Uintah configure line using the Intel compilers on [https://www.alcf.anl.gov/user-guides/computational-systems#theta-(xc40) Theta] can be found below:
+
+<pre>
+../src/configure \
+  cross_compiling=yes \
+  --with-mpi-include=/opt/intel/compilers_and_libraries_2018.0.128/linux/mpi/intel64/include \
+  --with-mpi-lib=/opt/intel/compilers_and_libraries_2018.0.128/linux/mpi/intel64/lib \
+  --with-boost=/soft/libraries/boost/1.64.0/intel \
+  --with-mkl=/opt/intel/compilers_and_libraries_2018.0.128/linux/mkl \
+  --with-hypre=/opt/cray/pe/tpsl/default/INTEL/16.0/mic_knl \
+  --with-kokkos=$INSTALL_PATH \
+  --without-petsc \
+  --enable-optimize="-g -O2 -xMIC-AVX512" \
+  --enable-static \
+  --enable-arches \
+  --enable-examples \
+  --enable-wasatch_3p=radprops,tabprops
+</pre>
+
+An example job submission can be found below:
+
+<pre>
+qsub -A <project_name> -n <node_count> -t <XX:XX:XX> -q <debug-cache-quad | debug-flat-quad | default> -O <job_name> --mode=script <job.sh>
+</pre>
+
+An example job submission script can be found below:
+
+<pre>
+#!/bin/bash
+
+echo "Starting Cobalt job script"
+
+export n_nodes=$COBALT_JOBSIZE
+export n_mpi_ranks_per_node=1
+export n_mpi_ranks=$(($n_nodes * $n_mpi_ranks_per_node))
+export n_openmp_threads_per_rank=256
+export n_hyperthreads_per_core=4
+export n_hyperthreads_skipped_between_ranks=256
+
+export LD_LIBRARY_PATH=/soft/libraries/boost/1.64.0/intel/lib/:$LD_LIBRARY_PATH
+export SCI_DEBUG=ComponentTimings:+,MPIStats:+,WaitTimes:+
+export MPICH_MAX_THREAD_SAFETY=multiple
+
+aprun -n $n_mpi_ranks -N $n_mpi_ranks_per_node \
+  --env OMP_NUM_THREADS=$n_openmp_threads_per_rank -cc depth \
+  --env OMP_PROC_BIND=spread \
+  --env OMP_PLACES=threads \
+  -d $n_hyperthreads_skipped_between_ranks \
+  -j $n_hyperthreads_per_core \
+  ./<sus_executable> <scheduler_options> <input_file>
+</pre>
+
+More on Theta usage can be found [http://uintah-build.sci.utah.edu/trac/wiki/Theta here].
+
+----
+
+==== NSF Stampede 2 ====
+
+An example Uintah configure line using the Intel compilers on [https://portal.tacc.utexas.edu/user-guides/stampede2 Stampede 2] can be found below:
+
+<pre>
+../src/configure \
+    --enable-64bit \
+    --enable-optimize="-O2 -xMIC-AVX512 -mt_mpi" \
+    --enable-assertion-level=0 \
+    --enable-examples \
+    --with-mpi-include=/opt/intel/impi/2017.3.196/include64 \
+    --with-mpi-lib=/opt/intel/impi/2017.3.196/lib64 \
+    --with-kokkos=$INSTALL_PATH \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+An example job submission script can be found below:
+
+<pre>
+#!/bin/bash
+
+#SBATCH -J UINTAH
+#SBATCH -o 0008.txt
+#SBATCH -e 0008.txt
+#SBATCH -N 8         # Nodes
+#SBATCH -n 8         # MPI Processes
+#SBATCH -p normal
+#SBATCH -A <PROJECT_NUMBER>
+#SBATCH -t 01:00:00
+
+export I_MPI_DEBUG=5
+export I_MPI_PIN_DOMAIN=256
+export OMP_NESTED=true
+export OMP_MAX_ACTIVE_LEVELS=2
+export OMP_NUM_THREADS=256
+export OMP_PROC_BIND=spread,spread
+export OMP_PLACE=threads
+export SCI_DEBUG="ComponentTimings:+,MPIStats:+,WaitTimes:+"
+
+ibrun $HOME/uintah/trunk/tmp.kokkos-host-O2/sus.kokkos-host-O2 -npartitions 64 -nthreadsperpartition 4 large.ups
+</pre>
+
+More on Stampede 2 usage can be found [http://uintah-build.sci.utah.edu/trac/wiki/Stampede here].
+
+----
+
+==== Functors vs. Lambdas ====
+
+When refactoring legacy loops, lambdas are the preferred approach as they require few changes to enable support for Kokkos.
+
+Functors require that a developer manually implement the functor class.
+
+Lambdas handle this for the developer, implementing an unnamed functor class behind-the-scenes.
+
+Below are examples showing how legacy loops change when using each approach.
+
+More on functors and lambdas can be found [https://blog.feabhas.com/2014/03/demystifying-c-lambdas/ here] and [http://thesyntacticsugar.blogspot.com/2011/07/lambdas-in-c0x-part-i.html here].
+
+----
+
+An example of a legacy loop can be found below:
+
+<pre>
+for ( CellIterator iter = patch->getCellIterator(); iter.done(); iter++ ) {
+  IntVector c = *iter;
+
+  double particle_absorption = abs_scat_coeff[abs_coef][c] * weightQuad[ix][c] * portable_absorption_modifier;
+  abskpQuad[ix][c] = ( vol_fraction[c] > 1e-16 ) ? particle_absorption : 0.0;
+  abskp[0][c] += abskpQuad[ix][c];
+}
+</pre>
+
+An example of a loop using lambdas to enable support for Kokkos can be found below:
+
+<pre>
+Uintah::BlockRange range( patch->getCellLowIndex(), patch->getCellHighIndex() );
+Uintah::parallel_for( executionObject, range,  KOKKOS_LAMBDA(int i, int j, int k) {
+  double particle_absorption = abs_scat_coeff[abs_coef](i,j,k) * weightQuad[ix](i,j,k) * portable_absorption_modifier;
+  abskpQuad[ix](i,j,k) = ( vol_fraction(i,j,k) > 1e-16 ) ? particle_absorption : 0.0;
+  abskp[0](i,j,k) += abskpQuad[ix](i,j,k);
+});
+</pre>
+
+An example of a loop using functors to enable support for Kokkos can be found below:
+
+<pre>
+namespace {
+struct eval_functor {
+
+KokkosView3<double, Kokkos::HostSpace>       abs_scat_coeff;
+KokkosView3<const double, Kokkos::HostSpace> weightQuad;
+const double                                 portable_absorption_modifier;
+KokkosView3<double, Kokkos::HostSpace>       abskpQuad;
+KokkosView3<const double, Kokkos::HostSpace> vol_fraction;
+KokkosView3<double, Kokkos::HostSpace>       abskp;
+
+  eval_functor( KokkosView3<double, Kokkos::HostSpace>       & m_abs_scat_coeff
+              , KokkosView3<const double, Kokkos::HostSpace> & m_weightQuad
+              , const double                                 & m_portable_absorption_modifier
+              , KokkosView3<double, Kokkos::HostSpace>       & m_abskpQuad
+              , KokkosView3<const double, Kokkos::HostSpace> & m_vol_fraction
+              , KokkosView3<double, Kokkos::HostSpace>       & m_abskp
+              )
+    : abs_scat_coeff               ( m_abs_scat_coeff )
+    , weightQuad                   ( m_weightQuad )
+    , portable_absorption_modifier ( m_portable_absorption_modifier )
+    , abskpQuad                    ( m_abskpQuad )
+    , vol_fraction                 ( m_vol_fraction )
+    , abskp                        ( m_abskp )
+  {}
+
+  void operator() ( int i, int j, int k ) const {
+    double particle_absorption = abs_scat_coeff(i,j,k) * weightQuad(i,j,k) * portable_absorption_modifier;
+    abskpQuad(i,j,k) = ( vol_fraction(i,j,k) > 1e-16 ) ? particle_absorption : 0.0;
+    abskp(i,j,k) += abskpQuad(i,j,k);
+  }
+};}
+
+Uintah::BlockRange range( patch->getCellLowIndex(), patch->getCellHighIndex() );
+eval_functor functor( abs_scat_coeff[abs_coef], weightQuad[ix], portable_absorption_modifier, abskpQuad[ix], vol_fraction, abskp[0] );
+Uintah::parallel_for( executionObject, range, functor );
+</pre>
+
+
+
+{{TracNotice|{{PAGENAME}}}}

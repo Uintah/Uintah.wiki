@@ -1,0 +1,200 @@
+
+=== Conferences ===
+{| border=1 class="simple"
+!= Conference Name 
+! Submission Deadline(s) 
+! Event Date(s) 
+|- 
+|  [http://www.ieee-hpec.org/ IEEE HPEC 2019] 
+|  May 17, 2019 
+|  September 24 - September 26, 2019 
+|- 
+|  [http://www.parco.org/ ParCo 2019] 
+|  February 28, 2019 (Abstract); July 31, 2019 (Full Paper) 
+|  September 10 - September 13, 2019 
+|- 
+|  [https://www.pearc19.pearc.org/ PEARC19] 
+|  February 13, 2019 (Abstract); April 3, 2019 (Full Paper) 
+|  July 28 - August 1, 2019 
+|- 
+|  [http://cse.stfx.ca/~pdsec19/ IEEE PDSEC 2019] 
+|  January 27, 2019 
+|  May 24, 2019 
+|- 
+|  [https://ics19.eecis.udel.edu/index.html ICS 2019] 
+|  January 25, 2019 (Abstract); February 1, 2019 (Full Paper) 
+|  June 26 - June 28, 2019 
+|- 
+|  [http://hpdc.org/2019/ ACM HPDC 2019] 
+|  January 16, 2019 (Abstract); January 23, 2019 (Full Paper) 
+|  June 24 - June 28, 2019 
+|- 
+|  [https://pasc19.pasc-conference.org/ PASC19] 
+|  January 15, 2019 
+|  June 12 - June 14, 2019 
+|- 
+|  [http://spaa.acm.org/ ACM SPAA 2019] 
+|  January 8, 2019 (Abstract); January 11, 2019 (Full Paper) 
+|  June 22 - June 24, 2019 
+|- 
+|  [http://www.iccs-meeting.org/ ICCS 2019] 
+|  December 15, 2018 
+|  June 12 - June 14, 2019 
+|- 
+|  [http://www.isc-hpc.com/ ISC 2019] 
+|  December 12, 2018 
+|  June 16 - June 20, 2019 
+|- 
+|  [https://www.ccgrid2019.org/ IEEE/ACM CCGrid 2019] 
+|  December 7, 2018 
+|  May 14 - May 17, 2019 
+|- 
+|  [http://www.ipdps.org/ IEEE IPDPS 2019] 
+|  October 8, 2018 (Abstract); October 15, 2018 (Full Paper) 
+|  May 20 - May 24, 2019 
+|- 
+|  [http://nowlab.cse.ohio-state.edu/espm2/ ACM ESPM2 2018] 
+|  September 14, 2018 
+|  November 12, 2018 (SC Workshop) 
+|- 
+|  [http://hpca2019.seas.gwu.edu/ IEEE HPCA 2019] 
+|  July 27, 2018 (Abstract); August 3, 2018 (Full Paper) 
+|  February 16 - February 20, 2019 
+|- 
+|  [http://www.hipc.org/ IEEE HiPC 2018] 
+|  June 18, 2018 (Abstract); June 27, 2018 (Full Paper) 
+|  December 17 - December 20, 2018 
+|- 
+|  [https://cluster2018.github.io/ IEEE Cluster 2018] 
+|  May 1, 2018 (Abstract); May 8, 2018 (Full Paper) 
+|  September 10 - September 13, 2018 
+|- 
+|  [https://eurompi2018.bsc.es/ EuroMPI 2018] 
+|  May 1, 2018 
+|  September 23 - September 26, 2018 
+|- 
+|  [https://www.mcs.anl.gov/events/workshops/ross/2018/ ROSS 2018] 
+|  April 2, 2018 
+|  June 12, 2018 
+|- 
+|  [http://oaciss.uoregon.edu/icpp18/index.php ICPP 2018] 
+|  March 30, 2018 
+|  August 13 - August 16, 2018 
+|- 
+|  [https://sc18.supercomputing.org/ SC18] 
+|  March 19, 2018 (Abstract); March 28, 2018 (Full Paper) 
+|  November 11 - November 16, 2018 
+|- 
+|  [http://www.podc.org/ ACM PODC 2018] 
+|  February 11, 2018 (Abstract); February 18, 2018 (Full Paper) 
+|  July 23 - July 27, 2018 
+|- 
+|  [http://spaa.acm.org/ ACM SPAA 2018] 
+|  February 6, 2018 (Abstract); February 13, 2018 (Full Paper) 
+|  July 16 - July 18, 2018 
+|- 
+|  [http://www.iccs-meeting.org/ ICCS 2018] 
+|  February 10, 2018 
+|  June 11 - June 13, 2018 
+|- 
+|  [http://cse.stfx.ca/~pdsec18/ IEEE PDSEC 2018] 
+|  January 25, 2018 
+|  May 25, 2018 
+|- 
+|  [https://pasc18.pasc-conference.org/ PASC18] 
+|  January 19, 2018 
+|  July 2 - July 4, 2018 
+|- 
+|  [http://ics2018.ict.ac.cn/ ICS 2018] 
+|  January 11, 2018 (Abstract); January 18, 2018 (Full Paper) 
+|  June 13 - June 15, 2018 
+|- 
+|  [http://www.isc-hpc.com/ ISC 2018] 
+|  December 22, 2017 
+|  June 24 - June 28, 2018 
+|- 
+|  [https://www.pearc18.pearc.org/ PEARC18] 
+|  December 1, 2017 (Abstract) 
+|  July 22 - July 27, 2017 
+|- 
+|  [http://ccgrid2018.seas.gwu.edu/ IEEE/ACM CCGrid 2018] 
+|  November 27, 2017 
+|  May 1 - May 4, 2018 
+|- 
+|  [http://www.ipdps.org/ IEEE IPDPS 2018] 
+|  October 17, 2017 (Abstract); October 22, 2017 (Full Paper) 
+|  May 21 - May 25, 2018 
+|- 
+|  [http://nowlab.cse.ohio-state.edu/espm2/ ACM ESPM2 2017] 
+|  August 31, 2017 
+|  November 12, 2017 (SC Workshop) 
+|- 
+|  [http://hpca2018.ece.ucsb.edu/ IEEE HPCA 2018] 
+|  July 25, 2017 (Abstract); August 1, 2017 (Full Paper) 
+|  February 24 - February 28, 2018 
+|- 
+|  [http://www.hipc.org/hipc2016/ IEEE HiPC 2017] 
+|  June 5, 2017 (Abstract); June 15, 2017 (Full Paper) 
+|  December 18 - December 21, 2017 
+|- 
+|  [https://cluster17.github.io/ IEEE Cluster 2017] 
+|  April 24, 2017 (Abstract); May 1, 2017 (Full Paper) 
+|  September 5 - September 8, 2017 
+|- 
+|  [http://www.mcs.anl.gov/events/workshops/ross/2017/ ROSS 2017] 
+|  March 31, 2017 
+|  June 27, 2017 
+|- 
+|  [http://sc17.supercomputing.org/ SC17] 
+|  March 20, 2017 (Abstract); March 27, 2017 (Full Paper) 
+|  November 12 - November 17, 2017 
+|- 
+|  [http://www.hpc.cineca.it/content/parco-2017 ParCo 2017] 
+|  February 28, 2017 (Abstract); July 31, 2017 (Full Paper) 
+|  September 12 - September 15, 2017 
+|- 
+|  [http://www.icpp-conf.org/2017/index.php ICPP 2017] 
+|  February 27, 2017 
+|  August 14 - August 17, 2017 
+|- 
+|  [http://spaa.acm.org/ ACM SPAA 2017] 
+|  February 9, 2017 
+|  July 24 - July 26, 2017 
+|- 
+|  [http://www.europar.org/ Euro-Par 2017] 
+|  February 2, 2017 (Abstract); February 9, 2017 (Full Paper) 
+|  August 28 - September 1, 2017 
+|- 
+|  [https://pasc17.pasc-conference.org/ PASC17] 
+|  January 23, 2017 
+|  June 26 - June 28, 2017 
+|- 
+|  [http://hpdc.org/2017/ ACM HPDC 2017] 
+|  January 10, 2017 (Abstract); January 17, 2017 (Full Paper) 
+|  June 26 - June 30, 2017 
+|}
+
+
+=== Journals ===
+{| border=1 class="simple"
+!= Journal Name
+|- 
+|  [http://topc.acm.org/ ACM Transactions on Parallel Computing]
+|- 
+|  [https://www.computer.org/web/tpds IEEE Transactions on Parallel and Distributed Systems]
+|- 
+|  [http://www.journals.elsevier.com/journal-of-parallel-and-distributed-computing/ Journal of Parallel and Distributed Computing]
+|- 
+|  [http://www.cc-pe.net/journalinfo/ Concurrency and Computation: Practice and Experience]
+|- 
+|  [http://www.scpe.org/index.php/scpe Scalable Computing: Practice and Experience]
+|- 
+|  [http://www.springer.com/computer/theoretical+computer+science/journal/10766 Springer International Journal of Parallel Programming]
+|- 
+|  [http://www.springer.com/computer/swe/journal/11227 Springer Journal of Supercomputing]
+|}
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

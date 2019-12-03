@@ -1,0 +1,32 @@
+
+====NotchPeak====
+Updated 06/21/2018
+<pre>
+ module load python/2.7.11
+ module unload intel  
+ module load gcc/4.9.2
+ module load mpich/3.2
+ module load cmake      
+
+Base configure line:
+
+../src/configure \
+        \
+        --enable-optimize \
+        --enable-64bit \
+        \
+        --with-mpi=built-in \
+        \
+        --with-mkl=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-links/mkl-11.1.0 \
+        \
+        --with-hypre=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/HYPRE/hypre-2.11.1/gcc4.9.2-mpich3_2-NotchPeak \
+        \
+        CC=mpicc \
+        CXX=mpicxx \
+        F77=mpif77
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

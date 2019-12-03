@@ -1,0 +1,89 @@
+
+[[PageOutline(2-6,,inline)]] 
+
+----
+
+=== cthulhu.sci.utah.edu ===  
+
+==== About ====
+Cthulhu is a Xeon Phi-based machine located at the [http://sci.utah.edu/ Scientific Computing and Imaging Institute] at the [http://www.utah.edu/ University of Utah]. This workstation features the Knight's Landing generation of Intel's MIC Architecture. Specifically, this workstation features one [http://ark.intel.com/products/94033/Intel-Xeon-Phi-Processor-7210-16GB-1_30-GHz-64-core Intel Xeon Phi 7210 processor] (16 GB memory capacity and 64 physical cores/256 logical cores operating at 1.3 GHz).
+
+==== Development Environment ====
+
+Cthulhu currently features Intel Parallel Studio XE 2016 (Cluster Edition) with Intel64 support. This tool suite includes Intel C/C++/Fortran compilers, Intel IPP, Intel MKL, Intel MPI, Intel OpenMP, Intel TBB, and a variety of profiling tools. Documentation for each of these components can be found within the subfolders located in the '''/opt/intel/''' directory or [https://software.intel.com/en-us/intel-software-technical-documentation here]. A brief collection of guides relevant to this machine has been included below:
+
+*[https://software.intel.com/en-us/intel-parallel-studio-xe Intel Parallel Studio XE 2016 Overview]
+*[https://software.intel.com/en-us/intel-cplusplus-compiler-16.0-user-and-reference-guide User and Reference Guide for the Intel C++ Compiler 16.0]
+*[https://software.intel.com/en-us/intel-fortran-compiler-16.0-user-and-reference-guide User and Reference Guide for the Intel Fortran Compiler 16.0]
+*[https://software.intel.com/en-us/mpi-ug-lin-html Developer Guide for Intel MPI Library 5.1 for Linux OS]
+*[https://software.intel.com/en-us/mpi-refman-lin-html Developer Reference for Intel MPI Library 5.1 for Linux OS]
+
+==== Uintah Installation Example ====
+
+This example demonstrates how to compile Uintah (with utilities only) for execution on Cthulhu.
+
+Before beginning, ensure that you establish the proper environment settings and generate Intel64 executables for Intel Parallel Studio by sourcing the following script:
+
+<pre>
+source /opt/intel/parallel_studio_xe_2016.3.067/psxevars.sh intel64
+</pre>
+
+==== Uintah-only Configure Line ====
+
+Below is an example configure line that can be used for compiling Uintah (with utilities only) for the Knight's Landing-based processor in Cthulhu:
+
+<pre>
+../src/configure \
+    --enable-64bit \
+    --enable-optimize="-std=c++11 -O2 -mt_mpi" \
+    --enable-assertion-level=0 \
+    --with-mpi-include=/opt/intel/impi/5.1.3.210/include64 \
+    --with-mpi-lib=/opt/intel/impi/5.1.3.210/lib64
+</pre>
+
+Compiler option descriptions:
+
+*The '''-std=c++11''' flag enables support for C++11. Note, this is a prerequisite when using Uintah. 
+*The '''-mt_mpi''' flag links the thread safe version of the Intel MPI library. Note, this is a prerequisite when using the Unified scheduler.
+*Additional compiler options can be found [https://software.intel.com/en-us/node/581687 here].
+
+=== Knight's Landing Notes ===
+
+The current cluster mode and memory mode configurations can be queried using the line below:
+
+<pre>
+sudo hwloc-dump-hwdata
+</pre>
+
+The current NUMA node configuration can be queried using the line below:
+
+<pre>
+numactl -H
+</pre>
+
+With Intel MPI sourced, the processor ID listing, placement of processors on packages, and list of which processors share cache can be queried using the line below:
+
+<pre>
+cpuinfo
+</pre>
+
+When compiling for Knight's Landing, one can use the '''-xMIC-AVX512''' compiler flag to attempt to generate AVX-512 instructions. 
+
+''NOTE:'' Version 15.0 or greater of the Intel Compiler is required for AVX-512 support.
+
+=== Further Reading ===
+
+*[https://www.nersc.gov/assets/Uploads/Preparing-Software-for-KNL-ISC15-IXPUG-Keynote.pdf Coding for the Future: Knight's Landing and Beyond (Slides)]
+*[https://software.intel.com/sites/default/files/managed/b4/3a/319433-024.pdf Intel Architecture Instruction Set Extensions Proggramming Reference]
+*[https://software.intel.com/sites/landingpage/IntrinsicsGuide/ Intel Intrinsics Guide]
+*[https://software.intel.com/en-us/node/523776 Intrinsics for Intel AVX-512 Instructions]
+*[https://software.intel.com/en-us/articles/mcdram-high-bandwidth-memory-on-knights-landing-analysis-methods-tools MCDRAM on Knights Landing: Analysis Methods & Tools]
+*[https://docs.google.com/spreadsheets/d/1XMWcOCnzLwG5m44ZmCv8BbQu5wh-GnYJdJ241WWfMdM/pubhtml?gid=1851730175&single=true IXPUG2016 Presentation Repository]
+*[https://cug.org/proceedings/cug2015_proceedings/includes/files/tut105.pdf Preparing for a Smooth Landing: Intel's Knights Landing and Modern Applications (Slides)]
+*[https://anl.app.box.com/v/IXPUG2016-presentation-21 Programming Intel's 2nd Generation Xeon Phi (Slides)]
+*[http://www.alcf.anl.gov/files/Hammond_ALCF_Theta_HBM_overview_PUBLIC.pdf Usage Models and APIs for Intel Knights Landing In-Package Memory (Slides)]
+*[https://anl.app.box.com/v/IXPUG2016-presentation-17 Vectorization Strategies for Intel's 2nd Generation Intel Xeon Phi (Slides)]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

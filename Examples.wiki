@@ -1,0 +1,82 @@
+
+=== ATK 08 ===
+
+#Read in the uda by selecting the ''index.xml'' file. A list of ''timesteps'' should now appear on the gui.
+
+2. The first timestep (''cycle 0000'') should be preselected. In case you are interested in plotting a different timestep, just double click on it. Alternatively you can type it in the small rectangular box, just below the list of timesteps.
+
+In this case, I have selected the timestep 10.
+
+[[Image(Timestep_box.png)]]
+
+This can also be done at a later period in time, when you are done plotting the variable associated with a specific timestep and want to traverse through the others.
+
+3. Next we select a variable to plotted. We click on the ''Plots'' menu, select the ''Volume'' plot and then select the variable ''tempIN'' as shown in the figure below. The number '1' refers to the material associated with the variable.
+
+[[Image(Volume_tempIN_atk08.png)]]
+
+4. The variable ''tempIN/1'' now appears on the ''Active plots'' window. Select the variable and click ''Draw''.
+
+[[Image(Draw_tempIN_atk08.png)]]
+
+5. A visualization now appears on the ''Viewer'' window, as shown below,
+
+[[Image(Volume_tempIN_atk08_viewer.png)]]
+
+You can interact with the visualization in terms of rotating it (holding the left mouse button and dragging it), zooming in/ out (scrolling the roller on the mouse and/ or selecting the magnifier at the top of the ''Viewer'' window) etc. 
+
+6. Once you have this basic volume visualization, you can change its attributes by double clicking on the ''Volume - tempIN/1'' plot in the ''Active plots'' window. This pops up the ''Volume plot attributes window''.
+
+[[Image(Volume_attributes_1.png)]]
+
+The tab ''Color'' specifies the color table and the various options associated with it. The user can add/ remove control points by clicking on the ''+'' and ''-'' buttons. These can then be equally spaced by pressing the ''Align'' button. 
+
+A different color table can be selected by clicking on the ''Default'' button and then selecting an appropriate color table. The color(s) associated with the control points can be changed by right-clicking on the them and then selecting an appropriate color.
+
+The user also has the option of specifying a ''Min'' and ''Max'' on the scalar value range by checking on the associated box(s) and entering in the values.
+
+[[Image(Volume_attributes_2.png)]]
+
+The second tab ''Opacity'' lets you specify a transfer function for the color table. Clicking on the check box ''Show Colors'' copies the colors from the color table onto this graph. Selecting the ''Interaction Mode'' as ''Gaussian'' lets you draw curves and specify a more accurate color table.
+
+[[Image(Transfer_function.png)]]
+
+You can add in as many curves on the graph by clicking on the left mouse button and then placing them accordingly. To delete an unwanted curve, just right click on it.
+
+After specifying an opacity transfer function, one can select an appropriate rendering method, ''Splatting'' being the default. The related fields thereafter become active/ inactive as and when different rendering methods are selected.
+
+The image below,
+
+[[Image(Volume_tempIN_viewer.png)]]
+
+was produced with the following choices for the Volume attribute,
+
+[[Image(Volume_attributes_tempIN_1.png)]]
+
+[[Image(Volume_attributes_tempIN_2.png)]]
+
+==== Adding particles ====
+
+#To add particles, we select the ''Molecule plot'' and then click on the variable ''p.temperature'' as shown in the image below. The asterisk '*' refers to all the materials associated with the variable.
+
+[[Image(Molecule_ptemp_atk08.png)]]
+
+2. The variable ''p.temperature/*'' now appears on the ''Active plots'' list. Select the variable and hit ''Draw''. A container in the form of particles now appears on the ''Viewer'' window.
+
+3. Now double click on the variable name in ''Active plots'' list. This brings up the ''Molecule plot attributes'' window as shown below,
+
+[[Image(Molecule_attributes_ptemp_1.png)]]
+
+We choose to visualize the particles as ''Spheres'' and set their quality to be ''High''. We also choose to scale the sphere radius by a ''Scalar Variable'' and specify that variable to be ''p.temperature/*'' itself (therefore the * appears). Since the temperature values are too high, we scale them all by a factor of 5.e-05 (on the basis of trial & error).
+
+Finally in ''Colors'' tab, we set the ''Color map for scalars'' as ''orangehot''. 
+
+[[Image(Molecule_attributes_ptemp_2.png)]]
+
+This generates the following visualization,
+
+[[Image(Molecule_ptemp_viewer.png)]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

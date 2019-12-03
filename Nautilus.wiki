@@ -1,0 +1,25 @@
+
+== Building the UDA Plugin on Nautilus ==
+
+
+=== Required Modules ===
+PE-gnu
+cmake
+visit
+
+
+=== Location of Visit Install Directory ===
+
+/sw/analysis/visit
+
+=== Configure Line Parameters ===
+
+../src/configure --enable-optimize --with-visit=/sw/analysis/visit
+
+----
+===  Accessing Nautilus ===
+----
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,50 @@
+
+=== ''Screen'' Program ===
+
+The '''screen''' program creates a 'virtual' terminal on a computer that does not close when you close the window.  This can be very useful for leaving applications running on remote machines.  You can log back into the computer running 'screen' from any machine at a future time.
+
+==== Usage ====
+
+Run "man screen" for more information.
+
+Create a 'screen' session:
+
+<pre>
+> screen
+</pre>
+
+You can detach from the session using:
+
+<pre>
+> Ctrl-a and d
+</pre>
+
+You can resume the detached session (placing you exactly where you were when you detached (albeit commands that were running will have continued to run) and see output that has been sent to your terminal by using:
+
+<pre>
+> screen -r
+</pre>
+
+==== Emacs Users ====
+
+The normal screen command key is <sup>a.  This gets in the way of emacs.  You can rebind this key to, say </sup>\, by starting screen like this:
+
+<pre>
+> screen -e "^\\\"
+</pre>
+
+or by editing a ~/.screenrc file and placing the following in it:
+
+<pre>
+escape ^\\
+</pre>
+
+==== Caveats ====
+
+*Multiple login nodes:
+**Some machines have multiple login nodes that are randomly assigned when you log in. Make sure to remember or record which node you ran screen on so that you can log into it specifically to resume your screen session.
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

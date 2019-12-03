@@ -1,0 +1,103 @@
+
+=== SCIRun Installation === 
+
+While the use of SCIRun for visualizing Uintah data was 'retired' a while back, some people still need to use it from time to time.
+
+To checkout the final version of the Uintah SCIRun (not to be confused with the still updated CIBC version of SCIRun), use this command:
+
+<pre>
+svn co https://gforge.sci.utah.edu/svn/uintah/tags/LastSCIRun/src LastSCIRun/src
+</pre>
+
+If you have a very old SCIRun tree, it might be still trying to use the old 'code.sci.utah.edu' machine.  This machine no longer has a Uintah repository so you will need to switch to the SVN version above.
+
+==== Debian Packages ====
+
+Please install the following Debian packages via aptitude install
+
+<pre>
+sudo aptitude install subversion bc gfortran g++ make file zlib1g-dev libglew1.5-dev patch libXmu-dev libxi-dev libxaw7-dev libxml2-dev petsc-dev
+</pre>
+
+==== Configure Line ====
+
+This configure line works for me on blaze.sci.utah.edu.  Arches, Ice, MPM, and Radiation are turned off as we aren't using SUS in this build and thus don't need them.  This speeds up compilation significantly.
+
+<pre>
+../src/configure \
+   --enable-64bit \
+   --enable-package=Uintah \
+   --with-thirdparty=/usr/sci/projects/SCIRun/Thirdparty/1.25.4/Linux/gcc-4.3.1-64bit \
+   --enable-debug \
+   \
+   USE_ARCHES=no \
+   USE_ICE=no \
+   USE_MPM=no \
+   USE_RADIATION=no
+</pre>
+
+*Install Thirdparty 
+
+=== SCIRun Thirdparty Installation ===
+
+*Use an SVN checkout as described below
+
+<pre>
+ svn co https://gforge.sci.utah.edu/svn/Thirdparty/1.25.4 Thirdparty/1.25.4
+ cd Thirdparty/1.25.4
+
+# The install directory must exist before running the install command.
+> ./install.sh /tmp/Thirdparty-Install 32 -j2
+
+# Notice that the final install location includes the Thirdparty version number, the OS type, and the compiler:
+# /tmp/Thirdparty-Install/1.25.4/Darwin-powerpc-8.11.0/gcc-4.0.1-32bit/src
+
+</pre>
+
+*If all goes well, you will see the following output at the end of the install process:
+
+<pre>
+VERIFYING THE INSTALLATION...
+
+Final verification results:
+------------------------------
+png:            installed
+freetype:               installed
+Teem:           installed
+mpeg:           installed
+libxml2:                installed
+glew:           installed
+tcl:            installed
+tk:             installed
+itcl:           installed
+blt:            installed
+
+Updating permissions on thirdparty files (go+rX).
+   bin...
+   include...
+   lib...
+   man...
+   share...
+   src...
+----------------------------------------------------------
+
+Please use the following as an argument when
+configuring SCIRun:
+
+   --with-thirdparty=/tmp/Thirdparty-Install/1.25.4/Darwin-powerpc-8.11.0/gcc-4.0.1-32bit
+</pre>
+
+*Point your SCIRun configure at the thirdparty:
+
+<pre>
+--with-thirdparty=/tmp/Thirdparty-Install/1.25.4/Darwin-powerpc-8.11.0/gcc-4.0.1-32bit
+</pre>
+
+
+==== SCIRun Visualization Tutorial ====
+
+A SCIRun tutorial can be found [[SCIRunVisTutorial| here]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,23 @@
+
+=== Select Machines ===
+*[[NotchPeak| NotchPeak]] (CHPC - U of U)
+*(Old - Use Ash for PSAAP II) [[Ember| Ember]] (CHPC - U of U)
+*[[Ash| Ash]] (CHPC - U of U)
+*[[SCI_Tesla| SCI Tesla]] (SCI - U of U)
+*[[Franklin| Franklin]]
+*[[IPCC_KNC| KNC-based IPCC Machines]] (SCI - U of U)
+*[[IPCC_KNL| KNL-based IPCC Machines]] (SCI - U of U)
+*[[Lassen| Lassen]] (LCC - Lawrence Livermore National Laboratory)
+*[[Mira| Mira]] (ALCF - Argonne National Lab)
+*[[Sandia_Testbeds| Sandia Testbeds]]
+*[[Stampede| Stampede]] (TACC - XSEDE Resource)
+*[[Theta| Theta]] (ALCF - Argonne National Lab)
+
+=== Miscellaneous ===
+*[[Configure| Machine Specific Configure Lines]]
+*[[BatchSubmission| Batch Submission Scripts]]
+*[[IntelXeonPhiGeneralInformationUsage| Intel Xeon Phi General Information & Usage]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

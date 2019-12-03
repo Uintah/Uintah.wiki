@@ -1,0 +1,114 @@
+
+'''Why is this page here?  Go to the Installation Guide instead.  This wiki isn't supposed to have information like this.'''
+
+
+[[PageOutline]]
+
+=== Compiling SCIRun on a Mac (Macintosh) ===
+
+*The following are the latest step-by-step instructions detailing how to build SCIRun on a Mac running OS X Leopard.
+*These instructions will work on a Mac OS X 10.6.x.
+
+
+=== Requisite Software ===
+
+The first step in building SCIRun on to your computer is to download several thirdparty applications.
+
+#Install [http://www.macports.org MacPorts].  An alternative is [http://www.finkproject.org/download/srcdist.php Fink], but we prefer MacPorts because it offers more packages than Fink. If you don't install MacPorts, you will need to manually download/configure/install several things that are a bit cumbersome.
+
+ 2. XCode and X11
+ From the OS X Install DVD, navigate to the “Optional Installs” folder and double-click on the XCodeTools.mpkg and follow the instructions.  This will install the latest version of Xcode and X11.  If you type <tt>which g++</tt> and <tt>which xterm</tt> at a terminal prompt and these are found, then you can skip this step.
+
+ 3. Fortran Compiler (required for Arches compilation)
+ Download and install a gfortran compiler.  A good one (together with installation instructions) can be found at: http://hpc.sourceforge.net
+
+ 4. Subversion (SVN)
+ If you don't already have SVN installed:
+ <pre>
+sudo port install subversion
+</pre>
+
+ 5. MPI
+ Download and install the OpenMPI package.  On MacPorts:
+ <pre>
+sudo port install openmpi
+</pre>
+
+ 6. PETSc
+ Using MacPorts:
+ <pre>
+sudo port install petsc
+</pre>
+
+ 7. Hypre
+ Install Hypre.   Detailed instructions can be found [[Information/Thirdparty/Hypre|here]]. Download the newest version of [https://computation.llnl.gov/casc/hypre/software.html Hypre]. Here is a sample configure line for Hypre:
+ <pre>
+cd hypre-2.0.0/src
+./configure \
+   --with-MPI-include=/Users/<username>/pkg/installs/lam-7.1.4/include \
+   --with-MPI-lib-dirs=/Users/<username>/pkg/installs/lam-7.1.4/lib \
+   --with-MPI-libs="mpi lam pmpi util" \
+   --prefix=/Users/<username>/pkg/installs/hypre-2.0.0/hypre_install \
+   CFLAGS="-DMPIPP_H" \
+   CXXFLAGS="-DMPIPP_H"	
+</pre>
+<u>NOTE: need to update this with the correct MPI configuration from MacPorts install</u>
+
+
+=== Thirdparty ===
+Check out the latest version of Thirdparty from the svn repository.  There is no special version for Mac OS X.  As of 6/30/08, the latest version of Thirdpary was 1.25.4.
+
+>	svn co https://code.sci.utah.edu/svn/Thirdparty/1.25.4 	Thirdparty/1.25.4
+
+After checking out the latest version of Thirdparty and placing it in your “pkg” directory, go into the 1.25.4 directory and use the following command to install Thirdparty.  After Thirdparty has been installed command line argument (--with-thirdparty /…) will be displayed.  Record this for use in the SCIRun configure line.
+
+<pre>
+./install.sh <destination of Thirdparty build> <Number of bits (32) >
+</pre>
+
+
+<u>Note that this needs to be updated with the openmpi libraries instead...</u>
+The “--prefix" lines is used to specify where hypre will be built.  When configuring SCIRun, you will need to point to this directory.  After configuring Hypre type “make” and then “make install.”  You will see a few errors during the make process but these can be ignored as far as the “make” process is concerned.
+
+
+
+
+=== 6. SCIRun Install and Configure ===
+
+After you have downloaded and configured all of the aforementioned packages you are ready to build SCIRun.  Checkout the latest version of the code using the following command line and place it in a location that is convenient.
+
+<pre>
+svn co https://gforge.sci.utah.edu/svn/uintah/trunk ~/Uintah
+</pre>
+
+If you want to revert to prior versions of the tree go to the FAQ to find instructions.  It can be found at:
+
+http://code.sci.utah.edu/SCIRunAndSubversionFAQ.html
+
+For an optimized build, change directory into the SCIRun directory that you just created and do the following:
+
+<pre>
+mkdir mac32opt
+cd mac32opt
+../src/configure \
+   --enable-package=Uintah \
+   --enable-optimize \
+   --with-thirdparty=/Users/<username>/pkg/installs/Thirdparty/1.25.4/Darwin-i386/gcc-4.0.1-32bit \
+   --with-png=/Users/<username>/pkg/installs/Thirdparty/1.25.4/Darwin-i386/gcc-4.0.1-32bit \
+   --with-mpi=/Users/<username>/pkg/installs/lam-7.1.4 \
+   --with-petsc=/Users/<username>/pkg/installs/petsc-2.3.3-p13 \
+   --with-hypre=/Users/<username>/pkg/installs/hypre-2.0.0/hypre_install \
+   PETSC_ARCH=darwin9.3.0-c-opt \
+   F77=gfortran
+</pre>
+
+The paths will need to be modified to point to the configured versions of Thirdparty, png, MPI, PETSc, and Hypre.  I had to change my PETSC_ARCH line so that it corresponded with the correct folder inside petsc-2.3.3-p13/lib/.  If you have followed the instructions as detailed earlier in this document, all that should have to be modified is your user name in these lines.  It may require some trial and error but this configure line does work.
+
+After configuring SCIRun, type  “make all” and sus and scirun will compile.  You have now completed your own build of the SCIRun problem solving suite on your MAC!
+
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

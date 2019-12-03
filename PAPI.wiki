@@ -1,0 +1,227 @@
+
+== Measuring Uintah Performance with PAPI Instrumentation ==
+
+=== Introduction ===
+
+Measuring the performance of Uintah and its components has been facilitated by instrumenting with code from the Performance API (PAPI) to count the number of floating point operations per time-step for any Uintah simulation. PAPI provides "a consistent interface and methodology for use of the performance counter hardware found in most major microprocessors." With this setup, there is no instrumentation necessary on the part of the component developer. All one needs to do is link a build of Uintah against the PAPI libraries using the build system support we've added to Uintah.
+
+'''PAPI Links'''
+*[http://icl.cs.utk.edu/papi/ Home]
+*[http://icl.cs.utk.edu/papi/overview/index.html Overview]
+*[http://icl.cs.utk.edu/papi/faq/index.html FAQ]
+*[http://icl.cs.utk.edu/projects/papi/wiki/Main_Page Documentation]
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Supported Platforms ===
+
+See the list of [http://icl.cs.utk.edu/papi/custom/index.html?lid=62&slid=96 Supported Platforms]
+
+PAPI is offered as a module on the larger machines, e.g. Kraken and Jaguar. For example:
+<pre>
+module load papi/4.1.2
+</pre>
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Current Events Uintah is Instrumented to Count ===
+
+*PAPI_FP_OPS_idx - Floating point operations executed
+*PAPI_DP_OPS_idx - Floating point operations executed; optimized to count scaled double precision vector operations
+*PAPI_L1_TCM_idx - Level 1 total cache misses
+*PAPI_L2_TCM_idx - Level 2 total cache misses
+*PAPI_L3_TCM_idx - Level 3 total cache misses
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== PAPI Installation ===
+
+*For a given machine, download PAPI [http://icl.cs.utk.edu/papi/software/index.html here]
+*Build PAPI ''(Read <PAPI_DIR>/INSTALL.txt for machine specific configure options)''.
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Build Uintah with PAPI Support ===
+
+*Build Uintah with PAPI support:
+**Simply add '''--with-papi=DIR''' to your Uintah configure line ''(--with-papi=DIR   Use the papi installation in DIR)''
+*Add ComponentTimings to your SCI_DEBUG list.
+**e.g. '''export SCI_DEBUG=ComponentTimings:+'''
+*Run '''SUS''' as you normally would with your input file.
+*Per time-step you will see added output of the following form ''(please also see the '''COMPLETE EXAMPLE''' output below this simple example)'':
+**'''FLOP avg: <SOME_NUMBER> max: <SOME_NUMBER> maxloc: <SOME_NUMBER> LIB%: <SOME_NUMBER>''' ''(Floating point operations executed)''
+**'''VLOP avg: <SOME_NUMBER> max: <SOME_NUMBER> maxloc: <SOME_NUMBER> LIB%: <SOME_NUMBER>''' ''(Floating point operations executed; optimized to count scaled double precision vector operations)''
+**'''L1CacheMisses avg: <SOME_NUMBER> max: <SOME_NUMBER> maxloc: <SOME_NUMBER> LIB%: <SOME_NUMBER>''' ''(Level 1 total cache misses)''
+**'''L2CacheMisses avg: <SOME_NUMBER> max: <SOME_NUMBER> maxloc: <SOME_NUMBER> LIB%: <SOME_NUMBER>''' ''(Level 2 total cache misses)''
+**'''L3CacheMisses avg: <SOME_NUMBER> max: <SOME_NUMBER> maxloc: <SOME_NUMBER> LIB%: <SOME_NUMBER>''' ''(Level 3 total cache misses)''
+
+For Example:
+<pre>
+FLOP avg: 439 max: 439 maxloc:0 LIB%: 0
+VFLOP avg: 457 max: 457 maxloc:0 LIB%: 0
+L1CacheMisses avg: 119587 max: 119587 maxloc:0 LIB%: 0
+L2CacheMisses avg: 1.40464e+14 max: 1.40464e+14 maxloc:0 LIB%: 0
+L3CacheMisses avg: 241 max: 241 maxloc:0 LIB%: 0
+</pre>
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Where is the Instrumentation? ===
+
+The current PAPI instrumentation within Uintah is isolated in the SimulationController run loop. 
+
+<pre>
+src/CCA/Components/SimulationController/SimulationController.cc
+src/CCA/Components/SimulationController/SimulationController.h
+</pre>
+
+Grep for the following:
+<pre>
+#ifdef USE_PAPI_COUNTERS
+</pre>
+
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Complete Example ===
+
+<pre>
+alan@coconino:~/tmp$ sus-papi RMCRT_test_1L.ups 
+Date:    Thu Dec  1 15:50:18 2011
+Machine: coconino
+SVN: $Revision: 45309 $
+SVN: $Date: 2010-01-29 12:10:33 -0700 (Fri, 29 Jan 2010) $
+Assertion level: 0
+CFLAGS: -fPIC  -Wall -O2 -mfpmath=sse -DNDEBUG 
+WARNNING: Cannot query PAPI_L3_TCM event! Error code = -7
+WARNNING: Cannot add PAPI_L2_TCM event! Error code = -8
+WARNNING: Cannot add PAPI_L3_TCM event! Error code = -7
+Implicit Solver:CGSolver
+Simulation Component: 	'RMCRT_Test'
+Load Balancer: 		SingleProcessorLoadBalancer
+Scheduler: 		SingleProcessorScheduler
+Patch layout: 		(2,1,1)
+Grid statistics:
+Number of levels:		1
+Level 0:
+  Number of patches:		2
+  Total number of cells:	68921 (34460.5 avg. per patch)
+Total patches in grid:		2
+Total cells in grid:		68921 (34460.5 avg. per patch)
+
+<u>_</u><u>_</u><u>_</u><u>_</u><u>_</u><u>_</u>____ Reading in RMCRT section of ups file
+DataArchiver created rmcrt_1L.uda.005
+
+WARNING: 'svn diff' file '/home/alan/uintah/papi/uintah-svn-head-papi/opt/svn_diff.txt' does not appear to exist!
+
+Saving original .ups file in UDA...
+No BoundaryConditions specified
+  This message will only occur once
+Compiling initialization taskgraph...
+done taskgraph compile (0.000479 seconds)
+Compiling taskgraph...
+DONE TASKGRAPH RE-COMPILE (0.000534 seconds)
+Time=0 (timestep 0), delT=0.0243902, elap T = 0.00, Mem Use (MB)= 13.95
+Recompile avg: 0.000534 max: 0.000534 maxloc:0 LIB%: 0
+FLOP avg: 439 max: 439 maxloc:0 LIB%: 0
+VFLOP avg: 457 max: 457 maxloc:0 LIB%: 0
+L1CacheMisses avg: 119587 max: 119587 maxloc:0 LIB%: 0
+L2CacheMisses avg: 1.40464e+14 max: 1.40464e+14 maxloc:0 LIB%: 0
+L3CacheMisses avg: 241 max: 241 maxloc:0 LIB%: 0
+
+ RMCRT REPORT: Patch 0
+ Used 6850 milliseconds of CPU time. 
+
+ Size: 48027260
+ Efficiency: 7.01128e+06 steps per sec
+
+Time=0.0243902 (timestep 1), delT=0.0243902, elap T = 14.10, Mem Use (MB)= 14.88
+Output avg: 0.005593 max: 0.005593 maxloc:0 LIB%: 0
+FLOP avg: 5.30793e+09 max: 5.30793e+09 maxloc:0 LIB%: 0
+VFLOP avg: 5.31505e+09 max: 5.31505e+09 maxloc:0 LIB%: 0
+L1CacheMisses avg: 8.28429e+07 max: 8.28429e+07 maxloc:0 LIB%: 0
+L2CacheMisses avg: 1.40464e+14 max: 1.40464e+14 maxloc:0 LIB%: 0
+L3CacheMisses avg: 241 max: 241 maxloc:0 LIB%: 0
+
+ RMCRT REPORT: Patch 0
+ Used 6850 milliseconds of CPU time. 
+
+ Size: 48027260
+ Efficiency: 7.01128e+06 steps per sec
+
+Time=0.0487805 (timestep 2), delT=0.0243902, elap T = 28.21, Mem Use (MB)= 15.98
+Output avg: 0.020021 max: 0.020021 maxloc:0 LIB%: 0
+FLOP avg: 5.30793e+09 max: 5.30793e+09 maxloc:0 LIB%: 0
+VFLOP avg: 5.31505e+09 max: 5.31505e+09 maxloc:0 LIB%: 0
+L1CacheMisses avg: 8.21691e+07 max: 8.21691e+07 maxloc:0 LIB%: 0
+L2CacheMisses avg: 1.40464e+14 max: 1.40464e+14 maxloc:0 LIB%: 0
+L3CacheMisses avg: 241 max: 241 maxloc:0 LIB%: 0
+
+...
+
+...
+
+Time=0.243902 (timestep 10), delT=0.0243902, elap T = 141.29, mean: 14.16, Mem Use (MB)= 15.99
+Output avg: 0.005762 max: 0.005762 maxloc:0 LIB%: 0
+FLOP avg: 5.30793e+09 max: 5.30793e+09 maxloc:0 LIB%: 0
+VFLOP avg: 5.31505e+09 max: 5.31505e+09 maxloc:0 LIB%: 0
+L1CacheMisses avg: 8.28617e+07 max: 8.28617e+07 maxloc:0 LIB%: 0
+L2CacheMisses avg: 1.40464e+14 max: 1.40464e+14 maxloc:0 LIB%: 0
+L3CacheMisses avg: 241 max: 241 maxloc:0 LIB%: 0
+Sus: going down successfully
+</pre>
+
+<pre>
+#html
+<hr/>
+</pre>
+
+=== Calculating Peak Performance (using output from complete example above) ===
+
+This essentially consists of three main steps:
+
+#Calculate the FLOPs (including SSE) per second from your Uintah simulation
+**'''X = (VFLOP avg per time-step) / (mean time per time-step)'''
+
+2. Calculate theoretical peak performance of the machine you ran your simulation on (in this case -> AMD Phenom II X4 830 Processor)
+**'''Y = (Machine Clock Speed) * (4 CPI) * (1 core)'''
+***VFLOP output is per process flop number
+
+3. Calculate %peak
+**'''% peak machine performance = X/Y'''
+
+<br>
+
+==== Do the Calculations (using output from complete example above) ====
+
+*X = 5.31505 GFLOPs / 14.16 sec = 0.375356638 GFLOPS/sec
+
+*Y = 2.8 GHz * 4 CPI = 11.2 GFLOPS/sec theoretical peak performance
+
+*0.375356638 GF/s / 11.2 GF/s = '''~3.3351% of peak performance'''
+
+
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

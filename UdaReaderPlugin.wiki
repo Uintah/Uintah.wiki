@@ -1,0 +1,24 @@
+
+== Building and Installing the uda Reader Plugin ==
+
+Add the following arguments to the Uintah configure line:
+<pre>
+--with-visit=/path/to/visit 
+--with-teem=/path/to/teem 
+</pre>
+
+For example:
+
+<pre>
+--with-teem=/usr/sci/projects/Manta/Thirdparty/Linux/gcc-4.1.2-64bit/teem \
+--with-visit=/home/csafe/dav/VisIt/blaze/visit1.11.1 \
+</pre>
+
+Note, the 'visit1.11.1' directory you point at should have 'data', and 'src' sub-directories; and the 'teem' directory should have 'bin', 'include', and 'lib' sub-directories.
+
+== How It Works ==
+By specifying the above configure arguments (to the Uintah configure), Uintah will automatically build a VisIt plugin (when you type "make").  The plugin will be placed in (a sub-directory of) ~/.visit.  When VisIt itself is run, it will find the plugin and allow for reading UDAs.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

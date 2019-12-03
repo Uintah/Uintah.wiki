@@ -1,0 +1,31 @@
+
+=== VisIt ===
+
+This page covers some basic information setting up and using VisIt to visualize data stored in Uintah Data Archives (uda's). For detailed information about VisIt please goto the [http://www.llnl.gov/visit visit] site.
+
+==== Getting Started ====
+*[[VisitOverview| Overview]]
+*[[VisitPrebuilt| Installation]]
+*[[VisitServers| Remote Servers]]
+*[[VisitBuildInstructions| Building VisIt]]
+*[[UdaDataArchives| Reading Uintah Data Archives]]
+*[[VisitFAQ| Frequently Asked Questions]]
+
+==== Visualizing Data ====
+*[[Plots| Plots]]
+*[[Operators| Operators]]
+*[[Vectors| Vectors]]
+*[[AmrDataSets| AMR Data Sets]]
+*[[Examples| Examples]]
+*[[VisitUintahInSitu| Running Uintah and VisIt In-Situ]]
+
+==== This and That ====
+*[[RemoteData| Reading Remote Data]]
+*[[SessionSave| Saving a Session]]
+*[[ThreeSliceOperator| Using the Three Slice Operator]]
+*[[PicturesMovies| Generating Pictures and Movies]]
+*[http://visitualization.blogspot.com Visitualization: Visit Tips & Tricks]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

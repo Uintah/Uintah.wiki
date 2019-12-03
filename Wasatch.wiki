@@ -1,0 +1,22 @@
+
+ = Introduction =
+Wasatch is a finite volume CFD code that uses the [https://software.crsim.utah.edu/trac/wiki/SpatialOps SpatialOps] and [https://software.crsim.utah.edu/trac/wiki/ExprLib ExprLib] libraries within the uintah computational framework. The purpose of Wasatch is to advance a robust, object oriented solver that explores novel concepts in high performance computing. By exposing additional levels of parallelism, Wasatch will be capable of achieving [http://en.wikipedia.org/wiki/Exascale_computing exascale] scalability.
+
+ = Wasatch Dependencies =
+Wasatch requires the following libraries (directly or indirectly):
+
+ == Direct Dependencies ==
+*[https://software.crsim.utah.edu/trac/wiki/SpatialOps SpatialOps]
+*[https://software.crsim.utah.edu/trac/wiki/ExprLib ExprLib]
+*[https://software.crsim.utah.edu/trac/wiki/TabProps TabProps]
+
+ == Indirect Dependencies ==
+Indirect dependencies are those libraries that are required by the direct dependencies. 
+*[http://www.boost.org/ boost]
+*[http://sourceforge.net/projects/cantera Cantera]
+
+ = Configuring uintah with Wasatch =
+
+
+
+{{TracNotice|{{PAGENAME}}}}

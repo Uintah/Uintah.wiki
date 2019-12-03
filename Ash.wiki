@@ -1,0 +1,63 @@
+
+IMPORTANT: For some general information about running Uintah jobs on CHPC resources, see the [[Updraft| Updraft]] page.
+
+Updated: 03/21/2014
+
+=== Ash @ CHPC ===
+
+Notes:
+*To use a thread enabled MPI (specifically mvapich2) on Ash you must set this environment variable: set MV2_ENABLE_AFFINITY=0
+
+==== Configure ====
+
+==== GCC ====
+*Note, this configure lines turns on the Wasatch.
+<pre>
+../src/configure \
+        --enable-optimize \
+        --enable-64bit \
+        \
+        --with-boost=/uufs/ash.peaks/sys/pkg/boost/1.54.0_mvapich2-1.9 \
+        \
+        --with-mkl=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-links/mkl-11.1.0 \
+        \
+        --with-hypre=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/HYPRE/hypre-2.9.0b/gcc4.4.7-mvapich2v1.9 \
+        --with-petsc=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/PETSc/petsc-3.1-p8-install/gcc4.4.7-mvapich2v1.9 \
+        \
+        --with-mpi=/uufs/ash.peaks/sys/pkg/mvapich2/1.9 \
+        \
+        --with-spatialops=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/Ash/Wasatch3P/SpatialOps/gcc-4.4.7 \
+        --with-exprlib=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/Ash/Wasatch3P/ExprLib/gcc-4.4.7 \
+        --with-tabprops=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/Ash/Wasatch3P/TabProps/gcc-4.4.7 \
+        --with-radprops=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/Ash/Wasatch3P/RadProps/gcc-4.4.7 \
+        \
+        CC=gcc \
+        CXX=g++ \
+        F77=gfortran
+</pre>
+
+==== ICC ====
+*Make sure you enable the ICC compilers using: ''source /uufs/chpc.utah.edu/sys/pkg/intel/ics/bin/compilervars.csh intel64''
+<pre>
+../src/configure \
+        --enable-optimize \
+        --enable-64bit \
+        \
+        --with-mkl=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-links/mkl-11.1.0 \
+        \
+        --with-fortran=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-links/fortran \
+        \
+        --with-hypre=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/HYPRE/hypre-2.9.0b/icc14.0.0-mvapich2v1.9 \
+        --with-petsc=/uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/PETSc/petsc-3.1-p8-install/icc14.0.0-mvapich2v1.9 \
+        \
+        --with-mpi=/uufs/ash.peaks/sys/pkg/mvapich2/1.9i \
+        \
+        CC=icc \
+        CXX=icpc \
+        F77=ifort
+</pre>
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

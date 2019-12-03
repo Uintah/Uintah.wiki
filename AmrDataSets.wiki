@@ -1,0 +1,14 @@
+
+AMR datasets are read the same way as single level datasets. Once you have it read you can apply an plot/ operator on it. Since the dataset is organized as levels and patches, you now have the flexibility of visualizing each of them independently or as in a group. To achieve this (assuming that you have already selected a plot), click on the ''Subset'' button either on the ''Active Plots'' window in the gui or on the same option in the ''Controls'' menu.
+
+[[Image(Subset.png)]]
+
+Clicking on this option pops up the ''Subset'' window,
+
+[[Image(Subset_win.png)]]
+
+You can now select a particular/ group of level(s)/ patch(s), which you would like to visualize. This selections pertains to almost all kinds of plots/ operators.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,28 @@
+
+=== Installing VisIt ===
+
+NOTE: Only the OS X pre-built version which includes MPICH MPI and can run in parallel have the Uintah. The remaining pre-built Linux and Windows versions are serial only and do not include the Uintah reader and must be built (see below).
+
+==== Mac OS X ====
+
+We provide a parallel version of VisIt for Mac OSX 10.8 and above that includes MPICH MPI and the Uintah reader. One can download a dmg from the VisIt website and have VisIt as an OS X app.<br>
+
+https://wci.llnl.gov/codes/visit/executables.html
+
+==== Other Linux/MPI Variants ====
+
+Because there are so many Linux and MPI variants we cannot provide precompiled parallel client builds. One can download a tar ball from the VisIt website and have VisIt.<br>
+
+https://wci.llnl.gov/codes/visit/executables.html
+
+You will need to build VisIt yourself, please see [[VisitBuildInstructions| Building Visit]].
+
+==== Windows ====
+
+We do not currently support VisIt for Windows that includes the Uintah reader. Please see the [http://visit.llnl.gov main VisIt site] for a pre-built Windows binary.
+
+
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,34 @@
+
+=== Sessions:  Saving and Restoring ===
+
+After you've set up a visualization you will want to save your session.  You can do this by selecting ''Save Session...'' from the ''File'' menu.   A popup dialog will prompt you for a session name:
+
+[[Image(SaveSession.png)]]
+
+You can restore your session by selecting ''Restore Session...'' from the ''File'' menu:
+
+[[Image(RestoreSession.png)]]
+
+In case you would like to restore a session with a different source (a different uda file), you can achieve this by selecting 'Restore session with sources' in the 'File' menu, which will open a window allowing you to choose a new source. This feature seems to be broken in VisIt 1.9, but will work when 1.10 is released (according to VisIt developers).
+
+The screen shot would be made available, as and when the feature starts working.
+
+An alternative to this approach is using the cli (command line interface) and restoring the session from there. To launch VisIt in cli mode, launch VisIt with the 'cli' argument, i.e., 
+
+<pre>
+./visit -cli
+</pre>
+
+This would just launch the visualization window and the command needs to be typed in at the cli.
+
+The following command should be used to restore a session, with a different uda,
+
+<pre>
+RestoreSessionWithDifferentSources("mytest.session", 0, "/path_to_new_uda")
+</pre>
+
+Type exit() to exit the cli and return back to the shell.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,238 @@
+
+=== System Requirements ===
+
+Uintah is software for massively parallel simulations.  As such, while it will run on a desktop computer, if you have large problems you wish to solve, you should find a cluster.  So, if you have to wade through installing Uintah on a supercomputer, here are some generic instructions.
+
+=== Shared Libraries ===
+Uintah depends on several popular multiprocessing libraries, sometimes called "third party" software in the context of this guide.  You must install and configure these libraries to run sus.
+
+Note that commands and options in '''<tags>''' mean you must substitute the real information.
+
+Some of these libraries depend on other libraries, so you should install them in the order shown here.  For example, PETSc depends on the MPICH libraries.
+
+==== MPICH2 ====
+'''[http://www.mcs.anl.gov/research/projects/mpich2/ MPICH2]''' is an open-source implementation of the '''M'''essage '''P'''assing '''I'''nterface version 2, the industry standard for parallel processing.  Uintah currently supports '''MPICH2'''.  Early version of MPICH1 is no longer supported.  Download and unzip:
+
+*When you are configuring sus, you may need give it the location of these libraries.  To do so, add this line to your sus <tt>configure</tt> command:
+ --with-mpi='''<path-to-mpi>'''
+
+==== SCIRun Thirdparty ====
+The SCI Institute maintains a big blob of standard programming toolkits dubbed ''Thirdparty'' (with a capital T.)  This Thirdparty package is not to be confused with the other "third-party" software on this page.  Specifically, Thirdparty includes the <tt>Tcl/Tk, Teem, BLT, MPEGe Lib</tt> and <tt>itcl/itk</tt> libraries, all of which are standard tools for developing Linux/UN*X software.
+
+Uintah uses the 1.25.4 SCIRun Thirdparty.  (Click [[Documentation/InstallationGuide/SCIRunVersions|here]] for information on why we don't use SCIRun 3.x.)
+
+==== Get the Software ====
+
+*You have two choices on getting the Thirdparty software.  
+
+1) Check it out via SVN.  (I recommend this approach as it will have the latest fixes!)
+
+svn co https://code.sci.utah.edu/svn/Thirdparty/1.25.4 Thirdparty/1.25.4
+
+2) Get the out of date, possibly broken tarball:
+
+*Copy the latest Thirdparty distribution to your local machine: (Note, please grab the Thirdparty that matches your distribution of SCIRun. You can determine this by looking in SCIRun/src/main/sci_version.h.) To see which thirdparty versions are available, you can cd to /usr/sci/projects/SCIRun/Thirdparty/dist on any SCI machine. (If you ever need an older thirdparty, look in /usr/sci/projects/SCIRun/Thirdparty/dist/old/.) The following command can be used to grab a thirdparty tarball.
+*scp '''<user>'''@inferno.sci.utah.edu:/usr/sci/projects/SCIRun/Thirdparty/dist/Thirdparty_install.'''1.25.4'''.tar.gz .
+*Extract the Thirdparty installation:
+ gunzip Thirdparty_install.'''1.25.4'''.tar.gz
+ tar -xf Thirdparty_install.'''1.25.4'''.tar
+
+==== Install the Software ====
+
+*CD into the untarred directory and run the install script:
+<pre>
+> cd Thirdparty_install.'''1.25.4'''
+# or
+> cd Thirdparty/1.25.4
+
+# Then:
+> ./install <desired-thirdparty-location>
+</pre>
+
+*After the install script is finished, you should see the following output on your screen.  If you get warnings, you need to contact support personnel for assistance.
+<pre>
+VERIFYING THE INSTALLATION...
+
+Final verification results:
+------------------------------
+png:            installed
+freetype:               installed
+Teem:           installed
+mpeg:           installed
+libxml2:                installed
+glew:           installed
+tcl:            installed
+tk:             installed
+itcl:           installed
+blt:            installed
+
+Updating permissions on thirdparty files (go+rX).
+   bin...
+   include...
+   lib...
+   man...
+   share...
+   src...
+</pre>  
+
+*When you are configuring sus, you need to add another option to your <tt>configure</tt> line.  The Thirdparty install script should give you the proper command, but in general:
+
+--with-thirdparty='''<path-to-thirdparty>'''/'''<version>'''/'''<OS>'''/'''<compiler>'''
+
+==== PETSc ====
+[http://www-unix.mcs.anl.gov/petsc/petsc-as/index.html PETSc] is the '''P'''ortable, '''E'''xtensible  '''T'''oolkit for '''S'''cientific '''C'''omputation, which Unitah uses for its parallel processing routines.  It also uses its <tt>blas/lapack</tt> linear solvers. 
+
+==== Step 1: Get PETSc ====	
+
+Get from /usr/sci/projects/Uintah/Thirdparty/src.  (PETSc-lite is PETSc without documentation included.)
+
+ scp user@shell.sci.utah.edu:/usr/sci/projects/Uintah/Thirdparty/src/petsc-lite-2.3.3-p1.tar.gz .
+
+==== Step 2: Unzip/untar ====
+Unzip and untar the PETSc installation:
+
+ tar -zvxf petsc-lite-2.3.3-p1.tar.gz
+
+==== Step 3: Configure ====
+
+*Notes:
+** The following line works on inferno.  If you aren't building on inferno, you will need to find the location of your MPI and Blas/LaPack installation.  If MPI and Blas/LaPack happen to be in /usr/lib, then you don't need to use the --with flags.
+**The order of the blas libs makes a difference... If libatlas is not last, it will puke... sigh.
+
+ cd petsc-2.3.3-p1
+
+*(Note, the [] below (on the --with-blas-lib line) seem to give tcsh a problem... however bash seems to be ok with them... or you can escape (\) them in tcsh.)
+
+ ./config/configure.py \
+        --with-matlab=false \
+        --with-x=false \
+        --with-shared \
+        --with-debugging=0 \
+        --with-blas-lib=[/usr/local/atlas/lib/libf77blas.a,/usr/local/atlas/lib/libcblas.a,/usr/local/atlas/lib/libatlas.a] \
+        --with-lapack-lib=/usr/local/atlas/lib/liblapack.a \
+        --with-mpi-dir=/usr/local/lam-mpi-7.1.3.gcc410.gfortran.sharedlib.usysv.pbspro
+
+You may also want to add:
+
+        --prefix=/location/to/install/petsc
+
+==== Step 4: Make ====
+
+ setenv PETSC_DIR <as given at the end of the configure process>
+ setenv PETSC_ARCH <as given at the end of the configure process>
+
+Now you can run the "make" and "make install" commands. 
+
+ make
+
+==== Step 5: Sus Configure Option ====
+
+When you are configuring sus, you need to:
+*point to whatever directory you installed PETSc in:
+*setenv PETSC_ARCH <the same as you did before the configure>
+
+ --with-petsc=<path-to-petsc>
+
+==== Step 6: Build Sus ====
+Now, you should be able to configure and run sus!
+
+==== Misc ====
+
+===== no-long-pointer =====
+On blaze (Justin's Linux machine), I had to remove the '-Wno-long-double' flag from the python/Buildsystem/config/compilerOptions.py file.  Otherwise configure would not complete.  Not sure what is going on, but I think it must have to do with a 'bad' installation of the compiler on that machine.  However, turning off this flag seems to fix the problem.
+
+===== STRICMP =====
+On some machines with some compilers (eg, ICC), PETSc configure believes that stricmp exists, and thus compiles against it, but when we try to link with the PETSc libs, we get an undefined symbol error.  This can be fixed by running the configure, then manually editing bmake/linux-gnu-c-opt/petscconf.h and commenting out (Use C style /* */ comments) the #define PETSC_HAVE_STRICMP 1.  Then running make.
+
+
+==== Hypre ====
+
+[http://www.llnl.gov/CASC/linear_solvers/ Hypre] is a '''hy'''-performance '''pre'''conditioner package for solving linear systems on parallel applications.  Look [[Information/Thirdparty/Hypre|here]] for information on installing Hypre for use with Uintah.
+
+==== Building Hypre ====
+
+<font size="+1" color="red">WARNING, for Mac build instructions, go [[Information/Intructions/MacFAQ|here]].</font>
+
+===== Step 1: Get Hypre =====	
+
+Download the newest 2.x version of Hypre from here: https://computation.llnl.gov/casc/hypre/software.html
+
+*Note: 2.2.0b should work, but we normally use 2.0.0.
+*<font color="red">Note: </font> the hypre-uintah hacked build of hypre is no longer necessary.
+
+===== Step 2: Unzip/untar =====
+Unzip and untar the Hypre installation:
+
+tar -zvxf hypre-2.0.0.tar.gz
+
+===== Step 3: Configure =====
+
+CD into the untarred directory and run the configure command:
+
+*FYI: <font color="red">Older versions</font> of hypre (1.9.x and before?) used --with-mpi-* (lower case mpi).
+
+<b><font color="red">WARNING:</font></b> On Macs, Hypre does not support shared libraries... so DO NOT use the "--enable-shared" configure option.
+
+> cd hypre-2.0.0/src
+
+> ./configure \
+:        --with-MPI-include=/usr/local/lam-mpi/include \
+:        --with-MPI-lib-dirs=/usr/local/lam-mpi/lib    \
+:        --with-MPI-libs="mpi lam pmpi util"           \
+:        --enable-shared \ <font color="red">Warning: Do NOT use this flag on a MAC</font>
+:        --prefix=/usr/sci/projects/Uintah/Thirdparty/1.0.0/Linux/gcc-4.1-lam-32bit/hypre-2.0.0-install \
+:        CFLAGS="-DMPIPP_H" \
+:        CXXFLAGS="-DMPIPP_H"
+
+Note: The -DMPIPP_H is only necessary for LAM and openmpi.  If you are using MPICH, you don't need it (as the Hypre build system accounts for this problem in the case of MPICH automatically).
+
+Note: --prefix is optional. If you don't use it, then hypre will be built in the src directory.  (However, you really shouldn't install the binaries in the src directory... it is much cleaner to place them in their own directory.)
+
+===== Step 4: Make =====
+Now you can run the "make" and "make install" commands. 
+
+> make
+<br>
+> make install
+
+===== Step 5: Verify Installation =====
+After the "make" and "make install" commands are finished, you should check that an <b>include</b> and <b>lib</b> directory have been placed in the install directory you specified with the --prefix command.
+
+===== Step 6: Sus Configure Option =====
+
+When you are configuring sus, you need to point hypre to whatever directory you installed it in:
+
+--with-hypre=<path-to-hypre>
+
+===== Step 8: Build Sus =====
+Now, you should be able to configure and run sus!
+
+===== Caveats =====
+If you ever see an error like this:
+
+<pre>
+/usr/bin/ld: /uufs/chpc.utah.edu/common/home/u0028961/hypre-2.0.0/src/utilities/dlamch.o: 
+relocation R_X86_64_32S against `a local symbol' can not be used when making 
+a shared object; recompile with -fPIC
+/uufs/chpc.utah.edu/common/home/u0028961/hypre-2.0.0/src/utilities/dlamch.o: 
+could not read symbols: Bad value
+collect2: ld returned 1 exit status
+</pre>
+
+Then you need to edit .../hypre-2.0.0/src/lapack/Makefile, and add -fPIC as shown below:
+
+<pre>
+dlamch.o : dlamch.c ${LAPACK_HEADERS}
+        ${CC} -c -fPIC dlamch.c
+</pre>
+
+Then recompile.
+
+
+
+==== The Next Steps ====
+Now that you have these libraries installed, you can continue on to compile sus.
+
+
+
+{{TracNotice|{{PAGENAME}}}}

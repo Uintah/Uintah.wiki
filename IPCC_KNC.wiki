@@ -1,0 +1,219 @@
+
+[[PageOutline(2-6,,inline)]] 
+
+----
+
+=== titan4.sci.utah.edu ===  
+
+==== About ====
+Titan4 is a Xeon Phi-based machine located at the [http://sci.utah.edu/ Scientific Computing and Imaging Institute] at the [http://www.utah.edu/ University of Utah]. This workstation features the Knight's Corner generation of Intel's MIC Architecture. Specifically, this workstation features two Intel Xeon Phi 7110P coprocessors (each with 16 GB memory capacity and 61 physical cores/244 logical cores operating at 1.238 GHz) and two Intel Xeon E5-2680 Sandy Bridge CPUs (each with 8 physical cores/16 logical cores operating at 2.7 GHz).
+
+==== Development Environment ====
+
+Titan4 currently features Intel Parallel Studio XE 2015 (Cluster Edition) with Intel64 support. This tool suite includes Intel C/C++/Fortran compilers, Intel IPP, Intel MKL, Intel MPI, Intel TBB, and a variety of profiling tools. Documentation for each of these components can be found within the subfolders located in the '''/opt/intel/''' directory or [https://software.intel.com/en-us/intel-software-technical-documentation here]. A brief collection of guides relevant to this machine has been included below:
+
+*[https://software.intel.com/en-us/compiler_15.0_ug_c User and Reference Guide for the Intel C++ Compiler 15.0]
+*[https://software.intel.com/en-us/compiler_15.0_ug_f User and Reference Guide for the Intel Fortran Compiler 15.0]
+
+==== Uintah Installation Example ====
+
+This example demonstrates how to cross-compile a (mostly) static version of Uintah (with utilities only) for execution on the coprocessors in Titan4.
+
+In general, cross-compilation for the coprocessors in Titan4 is accomplished using the '''host=x86_64-k1om-linux''' and '''-mmic''' options.
+
+Before beginning, ensure that you establish the proper environment settings and generate Intel64 executables for Intel Parallel Studio '''on the host''' by sourcing the following script:
+
+<pre>
+source /opt/intel/parallel_studio_xe_2015/psxevars.sh intel64
+</pre>
+
+==== Cross-Compiling 3rd Party Libraries for the Xeon Phi ====
+
+Before cross-compiling Uintah, you must first cross-compile any desired 3rd party libraries that are not available on the coprocessor. 
+
+''NOTE:'' It is not necessary to cross-compile versions of libraries included with Intel Parallel Studio XE 2015 (Cluster Edition). This has already been done during installation of the tool suite. Cross-compiled versions of these libraries can be found within the subfolders located in the '''/opt/intel/''' directory.
+
+When building Uintah without components, '''libxml2''' and '''zlib''' must be cross-compiled for the coprocessors in Titan4.  
+ 
+===== Cross-Compiling libxml2-2.7.8 =====
+
+While the coprocessors in Titan4 feature libxml2-2.7.8 by default, libxml2 must be explicitly linked to be able to successfully build a static version of Uintah. As such, cross-compilation of the matching version of libxml2 is necessary. 
+
+Below is an example of cross-compiling libxml2-2.7.8 '''on the host''' for the coprocessors in Titan4:
+
+<pre>
+wget http://xmlsoft.org/sources/libxml2-2.7.8.tar.gz
+tar xvf libxml2-2.7.8.tar.gz
+cd libxml2-2.7.8
+./configure \
+    --prefix=$HOME/installs/mic/libxml2-2.7.8 \
+    --host=x86_64-k1om-linux \
+    --enable-static \
+    --without-python \
+    CC=icc \
+    CXX=icpc \
+    CFLAGS="-mmic" \
+    CXXFLAGS="-mmic" \
+    LDFLAGS="-mmic"
+make -j32 all
+make install
+</pre>
+
+===== Cross-Compiling zlib-1.2.8 =====
+
+The coprocessors in Titan4 do not feature zlib by default.
+
+Below is an example of cross-compiling zlib-1.2.8 '''on the host''' for the coprocessors in Titan4:
+
+<pre>
+wget http://zlib.net/zlib-1.2.8.tar.gz
+tar xvf zlib-1.2.8.tar.gz
+cd zlib-1.2.8
+CC=icc CXX=icpc CFLAGS="-mmic" CXXFLAGS="-mmic" LDFLAGS="-mmic" \
+    ./configure \
+    --prefix=$HOME/installs/mic/zlib-1.2.8 \
+    --static
+make -j32 all
+make install
+</pre>
+
+==== Uintah Configure Line ====
+
+Below is an example configure line that can be used for cross-compiling a (mostly) static version of Uintah (with utilities only) '''on the host''' for the coprocessors in Titan4:
+
+<pre>
+../src/configure \
+    --host=x86_64-k1om-linux \
+    --enable-64bit \
+    --enable-optimize="-O2 -mkl=parallel -mmic -mt_mpi" \
+    --enable-assertion-level=0 \
+    --enable-static \
+    --with-libxml2=$HOME/installs/mic/libxml2-2.7.8 \
+    --with-mpi=/opt/intel/impi/5.0.1.035/mic \
+    --with-zlib=$HOME/installs/mic/zlib-1.2.8 \
+    CC=mpiicc \
+    CXX=mpiicpc \
+    F77=mpiifort
+</pre>
+
+Intel-specific compiler option descriptions:
+
+*The '''-mkl=parallel''' flag links the threaded version of the Intel Math Kernel Library. 
+*The '''-mmic''' flag indicates that we are building an application that is executable on the Xeon Phi.
+*The '''-mt_mpi''' flag links the thread safe version of the Intel MPI library. Note, this is a prerequisite when using the Unified scheduler.
+*Additional compiler options can be found [https://software.intel.com/en-us/node/522795 here].
+
+==== Final Preparation & Native Execution ====
+
+The coprocessors within Titan4 currently do not share a NFS mount with the host. As such, any dynamically linked libraries, executables, problem specifications, etc must be transferred to the coprocessor.
+
+In addition to these files, the contents of the '''/src/StandAlone/inputs/UPS_SPEC/*''' directory must be transferred '''from the host''' to the coprocessor as shown below:
+
+<pre>
+ssh mic0 "mkdir -p /$HOME/uintah/trunk/src/StandAlone/inputs"
+ssh mic1 "mkdir -p /$HOME/uintah/trunk/src/StandAlone/inputs"
+
+scp -r $HOME/uintah/trunk/src/StandAlone/inputs/UPS_SPEC/ mic0:$HOME/uintah/trunk/src/StandAlone/inputs/
+scp -r $HOME/uintah/trunk/src/StandAlone/inputs/UPS_SPEC/ mic1:$HOME/uintah/trunk/src/StandAlone/inputs/
+</pre>
+
+''NOTE:'' The configure line above dynamically links Intel MKL and Intel MPI. This requires that the cross-compiled versions of the Intel compiler, MKL, and MPI libraries be transferred '''from the host''' to the coprocessor as shown below:
+
+<pre>
+sudo scp /opt/intel/impi/5.0.1.035/mic/bin/* mic0:/bin/
+sudo scp /opt/intel/impi/5.0.1.035/mic/bin/* mic1:/bin/
+sudo scp /opt/intel/impi/5.0.1.035/mic/lib/* mic0:/lib64/
+sudo scp /opt/intel/impi/5.0.1.035/mic/lib/* mic1:/lib64/
+sudo scp /opt/intel/mkl/lib/mic/* mic0:/lib64/
+sudo scp /opt/intel/mkl/lib/mic/* mic1:/lib64/
+sudo scp /opt/intel/composer_xe_2015.0.090/compiler/lib/mic/* mic0:/lib64/
+sudo scp /opt/intel/composer_xe_2015.0.090/compiler/lib/mic/* mic1:/lib64/
+</pre>
+
+After transferring all appropriate files to the coprocessor, the cross-compiled Uintah executables can now be run '''on the coprocessor''' as shown below: 
+
+<pre>
+mpirun -np <#processes> ./sus.mic -mpi -nthreads <#threads> <ups_input>
+</pre>
+
+==== Supporting Script ====
+
+A script supporting this installation example has been provided in the attachments at the bottom of this page.
+
+This script checks out the head revision of the Uintah trunk and handles all setup aside from transferring the cross-compiled Uintah executable and problem specification to the coprocessor.
+
+''NOTE:'' This script assumes that you have a local account on Titan4 with sudo access and matching local accounts on mic0 and mic1. 
+
+==== CentOS 6.5 Notes ====
+
+==== Building OpenMPI v1.5 and Greater ====
+
+CentOS 6.5 does not feature recent enough versions of autoconf, automake, and libtool to be able to build OpenMPI v1.5 or greater. 
+
+A listing of build requirements for OpenMPI can be found [http://www.open-mpi.org/source/building.php here].
+
+===== Installing autoconf-2.69 =====
+
+Below is an example of upgrading autoconf from v2.63 to v2.69:
+
+<pre>
+wget http://ftp.gnu.org/gnu/autoconf/autoconf-2.69.tar.gz
+tar xvf autoconf-2.69.tar.gz
+cd autoconf-2.69
+./configure --prefix=/usr
+make -j32 all
+sudo make install
+</pre>
+
+===== Installing automake-1.14 =====
+
+Below is an example of upgrading automake from v1.11.1 to v1.14:
+
+<pre>
+wget http://ftp.gnu.org/gnu/automake/automake-1.14.tar.gz
+tar xvf automake-1.14.tar.gz
+cd automake-1.14
+./configure --prefix=/usr
+make -j32 all
+sudo make install
+</pre>
+
+===== Installing libtool-2.4.2 =====
+
+Below is an example of upgrading libtool from v2.2.6b to v2.4.2:
+
+<pre>
+wget https://ftp.gnu.org/gnu/libtool/libtool-2.4.2.tar.gz
+tar xvf libtool-2.4.2.tar.gz
+cd libtool-2.4.2
+./configure --prefix=/usr
+make -j32 all
+sudo make install
+</pre>
+
+===== Installing openmpi-1.6.5 =====
+
+Below is an example of installing openmpi-1.6.5 with '''MPI_THREAD_MULTIPLE''' support:
+
+<pre>
+wget http://www.open-mpi.org/software/ompi/v1.6/downloads/openmpi-1.6.5.tar.bz2
+tar xvf openmpi-1.6.5.tar.bz2
+cd openmpi-1.6.5
+./configure \
+    --prefix=$HOME/installs/host/openmpi-1.6.5 \
+    --enable-mpi-thread-multiple
+make -j32 all
+make install
+</pre>
+
+----
+
+=== saturn5.sci.utah.edu === 
+
+==== About ====
+
+Saturn5 is a Xeon Phi-based machine located at the [http://sci.utah.edu/ Scientific Computing and Imaging Institute] at the [http://www.utah.edu/ University of Utah]. This workstation features the Knight's Corner generation of Intel's MIC Architecture. Specifically, this workstation features two Intel Xeon Phi 7110P coprocessors (each with 16 GB memory capacity and 61 physical cores/244 logical cores operating at 1.238 GHz) and an Intel Sandy Bridge CPU (16 cores operating at 2.7 GHz)
+
+
+
+{{TracNotice|{{PAGENAME}}}}

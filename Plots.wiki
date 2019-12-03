@@ -1,0 +1,19 @@
+
+== Plots ==
+
+
+VisIt displays data as plots. A plot might render a specific variable or it might render the structure of the mesh. By selecting the ''Plot'' menu, you can see the following options:
+
+[[Image(Plots.png)]]
+
+Note that VisIt attempts to analyze the variables and associate them with the appropriate plots. In the above image only vector variables are available for the vector plot. The most commonly used plots for C-SAFE data will be Volume, Vector & Pseudocolor plots.  The Mesh plot will also be used to display the mesh structure.
+
+Once you have a plot, you change the various plot attributes by clicking on the ''PlotAtts'' menu and clicking on the plot of you choice. For example, if you have a ''Volume'' plot and you want to change its attributes, the following window pops up,
+
+[[Image(Volume_atts.png)]]
+
+As seen above, you can change the color map, opacity curve, rendering method, no. of samples, lighting options, etc. in this window
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,139 @@
+
+[[PageOutline(2-6,,inline)]] 
+
+''NOTE:'' Line numbers are based on r53527 of the miniAero branch.
+
+----
+
+=== Timestep Statistics ===
+
+==== General ====
+
+By default, simulations output a string of statistics each timestep.
+
+Output of these statistics occurs within the conditional starting at line 895 of SimulationController.cc and follows the format shown below:
+
+<pre>
+Time=0.078125 (timestep 10), delT=0.0078125, elap T = 1749.54, mean: 173.36, Memory Use = 460.84 MBs
+</pre>
+
+==== elapT and mean ====
+
+elapT measures time taken to execute all code from the start of the first timestep to the end of the current timestep.
+
+mean reports the mean time per timestep, which is computed using a moving average based upon wall times gathered for elapT.
+
+Before iterating over timesteps, an initial wall time is collected at line 151 of AMRSimulationController.cc in AMRSimulationController::run().
+
+Before calling SimulationController::printSimulationStats(), we collect the current wall time at line 399 of AMRSimulationController.cc in AMRSimulationController::run().
+
+The difference between current and initial wall times is reported as elapT within the conditional starting at line 895 of SimulationController.cc. 
+
+The moving average time per timestep is computed using collected wall times within the conditional at line 864 of SimulationController.cc and is reported as mean within the conditional starting at line 895 of SimulationController.cc.
+
+''NOTE:'' elapT and mean capture time for all code executed while iterating over timesteps. As ComponentTimings measure time for specific subsets of code, it is may not be possible to account for all time reported within timestep statistics using ComponentTimings.
+
+=== ComponentTimings ===
+
+==== General ====
+
+This debug stream outputs statistics for non-zero values of the following variables:
+
+*d_sharedState->compilationTime
+*d_sharedState->regriddingTime
+*d_sharedState->regriddingCompilationTime
+*d_sharedState->regriddingCopyDataTime
+*d_sharedState->loadbalancerTime
+*d_sharedState->taskExecTime
+*d_sharedState->taskGlobalCommTime
+*d_sharedState->taskLocalCommTime
+*d_sharedState->taskWaitCommTime
+*d_sharedState->outputTime
+*d_sharedState->taskWaitThreadTime
+
+Output of these statistics occurs within the conditional starting at line 933 of SimulationController.cc and follows the format shown below:
+
+<pre>
+Description         Ave time:      max Time:      mpi proc:    100*(1-ave/max) '% load imbalance'
+TaskExec            : 10.1641      : 12.4619      : 0          : 18.4388   
+TaskLocalComm       : 0.0078625    : 0.00843      : 1          : 6.73191   
+TaskWaitThreadTime  : 0.001092     : 0.001606     : 1          : 32.005    
+</pre>
+
+With multiple MPI ranks, ''Ave time'' and ''max Time'' are computed within the conditional starting at line 775 of SimulationController.cc.
+
+''Ave time'' is computed by dividing the result of a MPI_SUM reduction by the total number of ranks.
+
+''max Time'' is computed using a MPI_MAXLOC reduction, where ''mpi proc'' corresponds to the rank that featured the maximum time for a given statistic.
+
+----
+
+==== Statistic Explanations ====
+
+==== TaskExec (UnifiedScheduler) ====
+
+TaskExec measures time taken to execute tasks between lines 331 and 348 of UnifiedScheduler.cc.
+
+When using the UnifiedScheduler, TaskExec accumulates over the total number of threads used to run sus (nthreads).
+
+Within UnifiedScheduler::execute(), the value of d_sharedState->taskExecTime is updated using mpi_info_.totaltask at line 576 of UnifiedScheduler.cc.
+
+The value of mpi_info_.totaltask is updated at line 359 of UnifiedScheduler.cc by each thread that executes UnifiedScheduler::runTask().
+
+UnifiedScheduler::runTask() is executed at lines 1035, 1041 and 1047 of UnifiedScheduler.cc by each thread that executes UnifiedScheduler::runTasks() and has ready tasks.
+
+The main thread executes UnifiedScheduler::runTasks() at line 531 of UnifiedScheduler.cc in UnifiedScheduler::execute().
+
+Worker threads execute UnifiedScheduler::runTasks() at line 2062 of UnifiedScheduler.cc in UnifiedSchedulerWorker::run().
+
+----
+
+==== TaskLocalComm (UnifiedScheduler) ====
+
+TaskLocalCommTime measures time taken to post both MPI sends between lines 363 and 521 of MPIScheduler.cc and MPI receives between lines 554 and 754 of MPIScheduler.cc.
+
+When using the UnifiedScheduler, TaskLocalCommTime accumulates over the total number of threads used to run sus (nthreads).
+
+Within UnifiedScheduler::execute(), the value of d_sharedState->taskLocalCommTime is updated using mpi_info_.totalsend and mpi_info_.totalrecv at line 577 of UnifiedScheduler.cc.
+
+The value of mpi_info_.totalsend is updated at line 522 of MPIScheduler.cc by each thread that executes MPIScheduler::postMPISends().
+
+MPIScheduler::postMPISends() is executed at line 370 of UnifiedScheduler.cc by each thread that executes UnifiedScheduler::runTask().
+
+UnifiedScheduler::runTask() is executed at lines 1035, 1041 and 1047 of UnifiedScheduler.cc by each thread that executes UnifiedScheduler::runTasks() and has ready tasks.
+
+The main thread executes UnifiedScheduler::runTasks() at line 531 of UnifiedScheduler.cc in UnifiedScheduler::execute().
+
+Worker threads execute UnifiedScheduler::runTasks() at line 2062 of UnifiedScheduler.cc in UnifiedSchedulerWorker::run().
+
+The value of mpi_info_.totalrecv is updated at line 755 of MPIScheduler.cc by each thread that executes MPIScheduler::postMPIRecvs().
+
+MPIScheduler::postMPIRecvs() is executed at line 225 of MPIScheduler.cc by each thread that calls MPIScheduler::initiateTask() at line 1004 of UnifiedScheduler.cc in UnifiedScheduler::runTasks().
+
+The main thread executes UnifiedScheduler::runTasks() at line 531 of UnifiedScheduler.cc in UnifiedScheduler::execute().
+
+Worker threads execute UnifiedScheduler::runTasks() at line 2062 of UnifiedScheduler.cc in UnifiedSchedulerWorker::run().
+
+----
+
+==== TaskWaitCommTime (UnifiedScheduler) ====
+
+TaskWaitCommTime measures time taken to process MPI receives between lines 772 and 813 of MPIScheduler.cc.
+
+When using the UnifiedScheduler, TaskWaitCommTime accumulates over the total number of threads used to run sus (nthreads).
+
+Within UnifiedScheduler::execute(), the value of d_sharedState->taskWaitCommTime is updated using mpi_info_.totalwaitmpi at line 578 of UnifiedScheduler.cc.
+
+The value of mpi_info_.totalwaitmpi is updated at line 813 of MPIScheduler.cc by each thread that executes MPIScheduler::processMPIRecvs().
+
+MPIScheduler::processMPIRecvs() is executed at line 1052 of UnifiedScheduler.cc by each thread that executes UnifiedScheduler::runTasks() and has pending MPI messages.
+
+The main thread executes UnifiedScheduler::runTasks() at line 531 of UnifiedScheduler.cc in UnifiedScheduler::execute().
+
+Worker threads execute UnifiedScheduler::runTasks() at line 2062 of UnifiedScheduler.cc in UnifiedSchedulerWorker::run().
+
+----
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,15 @@
+
+=== Machine Specific Instructions for using VisIt ===
+*[[VisitUpdraft| Running VisIt on Updraft, Ember and Blaze]]
+*[[Running| VisIt Remotely on Hera]]
+*[[Longhorn| VisIt on Longhorn]] (TACC)
+*[[Ranger| VisIt on Ranger]]
+*[[Nautilus| VisIt on Kraken]] (NICS)
+
+=== Building ===
+*[[VisitBuildInstructions| Building VisIt]]
+*[[UdaReaderPlugin| Building the udaReader Plugin for VisIt]]
+
+
+
+{{TracNotice|{{PAGENAME}}}}

@@ -1,0 +1,25 @@
+
+
+=== VisIt Installation ===
+
+Our VisIt users require a patched version of the application in order to fix problems and provide improvements to the SLIVR volume rendering module.
+
+==== OSX ====
+
+For OSX we provide a pre-built version of VisIt that includes the patch: [[VisitPrebuilt| VisIt Builds Page]].
+
+If you need to build VisIt yourself, please see [[VisitBuildInstructions| Building Visit]].
+
+==== Linux ====
+
+Because there are so many Linux variants we cannot provide precompiled builds for this platform. 
+
+You will need to build VisIt yourself, please see [[VisitBuildInstructions| Building Visit]].
+
+==== Windows ====
+
+We do not currently support VisIt for Windows. Please see the [http://visit.llnl.gov main VisIt site] for a pre-built Windows binary ''(does not include the volume rendering patch)''.
+
+
+
+{{TracNotice|{{PAGENAME}}}}
