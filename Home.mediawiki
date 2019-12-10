@@ -38,13 +38,4 @@ We encourage you to sign up for our [[MailingLists| Uintah Mailing Lists]] and s
  
 
 
-== Check Out from SVN ==
-
-The latest version of Uintah can also be checked out from SCI's GForge page using the command:
-<pre>
-svn co https://gforge.sci.utah.edu/svn/uintah/trunk  uintah
-</pre>
-
-
-
 {{TracNotice|{{PAGENAME}}}}
