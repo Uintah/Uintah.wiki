@@ -55,7 +55,3 @@ It creates the file "sortedData."  This script may be a little dusty and if
 the output format from sus has been modified we'll need to update it.
 If these scripts don't "just work" please let us know and provide the output files.
 </pre>
-
-
-
-{{TracNotice|{{PAGENAME}}}}
