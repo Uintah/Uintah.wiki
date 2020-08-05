@@ -1698,7 +1698,3 @@ I ask because I'm having this error when I'm trying to get variable X from the D
 The "could not find production" is an error saying that you have a require that it couldn't find a compute for. The materials always get me with this error - I would double-check those: 
  
 computes and requires have optional parameters to specify material subsets, and when you do "scheduler->addTask" it specifies a material set. The materials scheduled then are the "computed" materials intersected with the task's materials and same for requires. I would double-check those.
-
-
-
-{{TracNotice|{{PAGENAME}}}}
