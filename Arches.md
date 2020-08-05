@@ -6,4 +6,4 @@ There are several input options for Arches. Many of these options are documented
 Some features are expounded next. 
 
 # Documentation
-* Using a [[handoff file|handoff file]] for boundary conditions 
+* Using a [[Handoff Files for Boundary Conditions|handoff file]] for boundary conditions 
