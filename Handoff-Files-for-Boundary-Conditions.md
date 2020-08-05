@@ -26,7 +26,7 @@ An example specification for an InteriorFace using handoff information looks lik
   ...
 </BoundaryConditions></Grid> 
 ```
-with a corresponding <Source> definition: 
+with a corresponding ```<Source>``` definition: 
 ```
 <Sources>
   <src label="fx_injector" type="fx_inject_src">
@@ -40,6 +40,7 @@ with a corresponding <Source> definition:
 </Sources> 
 ```
 The sources (fx_injector and cc_injector) are then attached to the appropriate transport equation: 
+
 (for scalars)
 ```
 <Eqn label="mixture_fraction_2" type="CCscalar">
