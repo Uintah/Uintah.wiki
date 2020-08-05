@@ -1,7 +1,7 @@
 
 The MIT License
 
-Copyright (c) 1997-2017 Center for the Simulation of Accidental Fires and
+Copyright (c) 1997-2020 Center for the Simulation of Accidental Fires and
 Explosions (C-SAFE), and  Scientific Computing and Imaging Institute (SCI),
 University of Utah.
 
