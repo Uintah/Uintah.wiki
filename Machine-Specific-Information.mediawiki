@@ -17,7 +17,3 @@
 *[[Configure| Machine Specific Configure Lines]]
 *[[BatchSubmission| Batch Submission Scripts]]
 *[[IntelXeonPhiGeneralInformationUsage| Intel Xeon Phi General Information & Usage]]
-
-
-
-{{TracNotice|{{PAGENAME}}}}
