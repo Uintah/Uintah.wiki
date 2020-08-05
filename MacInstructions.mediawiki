@@ -1,5 +1,3 @@
-[[PageOutline]]
-
 === Compiling SCIRun on a Mac (Macintosh) ===
 
 *The following are the latest step-by-step instructions detailing how to build SCIRun on a Mac running OS X Leopard.
