@@ -21,7 +21,3 @@ g.stressFS: NCVariable<Matrix3>
 Use <tt> puda -help </tt> to get a list of command line options.
 
 ----
-
-
-
-{{TracNotice|{{PAGENAME}}}}
