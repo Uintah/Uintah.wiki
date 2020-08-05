@@ -37,7 +37,3 @@ The Uintah documentation is broken up into three documents: [htdocs:installation
 == Mailing Lists == 
 
 *[[MailingLists| Uintah Mailing Lists]]
-
-
-
-{{TracNotice|{{PAGENAME}}}}
