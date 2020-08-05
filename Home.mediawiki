@@ -7,6 +7,7 @@ Enjoy! <br>
 
 == Starting Points ==
 *[[MacInstructions| Mac Instructions]]
+*[[Arches|Arches]]
 
 
 We encourage you to sign up for our [[MailingLists| Uintah Mailing Lists]] and send a brief message to the '''uintah-users@gforge.sci.utah.edu''' letting us know how you are using Uintah.  In addition, we encourage you to ask questions on either mailing list, '''uintah-users and uintah-developer''', if you have any problems or questions using Uintah.
