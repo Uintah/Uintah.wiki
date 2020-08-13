@@ -11,7 +11,7 @@ For non-Arches spec, please see the [https://github.com/Uintah/Uintah/blob/maste
 Some Arches features are expounded in the Documentation section.  
 
 == Functioning on the Ash Cluster ==
-VisIt [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
+Visit [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
 
 '''Uintah+Arches''' can be configured on ash with the following configure line:
  
@@ -29,6 +29,8 @@ VisIt [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the check
 '''VisIt''' installation is located here: 
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
+
+Get VisIt [https://wci.llnl.gov/simulation/computer-codes/visit/downloads from here].
 
 == Feature Documentation ==
 * Using a [https://github.com/Uintah/Uintah/wiki/Handoff-Files-for-Boundary-Conditions Handoff Files for Boundary Conditions] page for boundary conditions 
