@@ -38,5 +38,3 @@ Get VisIt [https://wci.llnl.gov/simulation/computer-codes/visit/downloads from h
 
 == Feature Documentation ==
 * Using a [https://github.com/Uintah/Uintah/wiki/Handoff-Files-for-Boundary-Conditions Handoff Files for Boundary Conditions] page for boundary conditions 
-
-[[<img src="http://www.sciweavers.org/tex2img.php?eq=%5Cint%20a%2Bb%3Dc&bc=White&fc=Black&im=jpg&fs=12&ff=arev&edit=0" align="center" border="0" alt="\int a+b=c" width="96" height="46" />]]
