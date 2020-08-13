@@ -31,4 +31,4 @@ VisIt installation is located here:
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
 
 == Feature Documentation ==
-* Using a [[handoff file|Handoff Files for Boundary Conditions]] for boundary conditions 
+* Using a [https://github.com/Uintah/Uintah/wiki/Handoff-Files-for-Boundary-Conditions Handoff Files for Boundary Conditions] page for boundary conditions 
