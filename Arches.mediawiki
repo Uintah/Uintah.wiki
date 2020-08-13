@@ -26,7 +26,7 @@ Uintah+Arches can be configured on ash with the following configure line:
     CC=mpiicc CXX=mpiicpc F77=mpiifort \
     --no-create --no-recursion
 
-VisIt installation is located here: 
+'''VisIt''' installation is located here: 
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
 
