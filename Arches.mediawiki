@@ -1,13 +1,17 @@
-Arches is a low-Mach code with Large-Eddy closure. It has been primarily used to investigate combustion related problems including gas and particle combustion (coal and biomass). 
+__TOC__
 
-There are several input options for Arches. Many of these options are documented in the UPS spec, which can be found here: 
+'''''Arches''''' is a low-Mach code with Large-Eddy closure. It has been primarily used to investigate combustion related problems including gas and particle combustion (coal and biomass). 
+
+There are several input options for Arches. Many of these options are documented in the UPS spec, which can be found [https://github.com/Uintah/Uintah/blob/master/src/StandAlone/inputs/UPS_SPEC/arches_spec.xml here]: 
+
 <pre>Uintah/src/StandAlone/inputs/UPS_SPEC/arches_spec.xml</pre> 
-For non-Arches spec, please see the uintah spec file in the same location. 
+
+For non-Arches spec, please see the [https://github.com/Uintah/Uintah/blob/master/src/StandAlone/inputs/UPS_SPEC/ups_spec.xml Uintah spec file] in the same location. 
 
 Some Arches features are expounded in the Documentation section.  
 
-# Functioning on the Ash Cluster
-VisIt [the main Uintah github page](https://github.com/Uintah/Uintah) to get the latest version of the source. 
+== Functioning on the Ash Cluster ==
+VisIt [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
 
 Uintah+Arches can be configured on ash with the following configure line:
  
@@ -26,5 +30,5 @@ VisIt installation is located here:
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
 
-# Feature Documentation
+== Feature Documentation ==
 * Using a [[handoff file|Handoff Files for Boundary Conditions]] for boundary conditions 
