@@ -12,7 +12,7 @@ Some Arches features are expounded in the Documentation section.
 
 == Notes on Editing the Arches Wiki ==
 * Add equations to the wiki using [http://www.sciweavers.org/free-online-latex-equation-editor this webpage] to generate the image that is embedded into the wiki. For example: 
-[[<img src="http://www.sciweavers.org/tex2img.php?eq=E%3Dmc%5E2&bc=White&fc=Black&im=jpg&fs=18&ff=arev&edit=0" align="center" border="0" alt="E=mc^2" width="104" height="27" />]]
+[[<img src="http://www.sciweavers.org/tex2img.php?eq=E%3Dmc%5E2&bc=White&fc=Black&im=jpg&fs=12&ff=arev&edit=0" align="center" border="0" alt="E=mc^2" width="69" height="18" />]]
 
 == Functioning on the Ash Cluster ==
 Visit [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
