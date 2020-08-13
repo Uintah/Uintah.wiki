@@ -13,7 +13,7 @@ Some Arches features are expounded in the Documentation section.
 == Functioning on the Ash Cluster ==
 VisIt [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
 
-Uintah+Arches can be configured on ash with the following configure line:
+'''Uintah+Arches''' can be configured on ash with the following configure line:
  
     ../src/configure \
     --enable-optimize='-O3 -g' \
