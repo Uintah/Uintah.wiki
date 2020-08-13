@@ -1,4 +1,3 @@
-# Arches
 Arches is a low-Mach code with Large-Eddy closure. It has been primarily used to investigate combustion related problems including gas and particle combustion (coal and biomass). 
 
 There are several input options for Arches. Many of these options are documented in the UPS spec, which can be found here: 
