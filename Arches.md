@@ -27,5 +27,5 @@ VisIt installation is located here:
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
 
-# Documentation
+# Feature Documentation
 * Using a [[handoff file|Handoff Files for Boundary Conditions]] for boundary conditions 
