@@ -1,5 +1,5 @@
 __TOC__
-(back to [https://github.com/Uintah/Uintah/wiki/Arches Arches] main wiki page.  
+([https://github.com/Uintah/Uintah/wiki/Arches Back to Arches] main wiki page.)
 == Description ==
 
 Handoff files are used to specify specific boundary conditions that might not be otherwise specified with constant values. We use the word "handoff" because sometimes this information might be coming from another simulation. For example, a very fine simulation of an inlet is coarsened and mapped to a less expensive, coarse simulation that simulates a larger domain volume. 
