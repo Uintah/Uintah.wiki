@@ -74,8 +74,8 @@ Please note that "--enable-pidx" must be included in your configure line (as it 
 PIDx quirks: 
 * It appears that there is some minimum case size for PIDx to work.
 * The *.gidx files need to be created in the same directory as the UDA(s).
-* There is a separate database for CC, SFCX, SFCY, and SFCZ variables. It appears that you cannot create expressions mixing the various variables
-* The input file needs to be in the same directory level with the *.gidx files. 
+* There is a separate database for CC, SFCX, SFCY, and SFCZ variables. It appears that you cannot create expressions mixing the various variables.
+* The input ups file needs to be in the same directory level with the *.gidx files. 
 * When needing to create expressions with velocities and CC variables, use the individual CCVelocities. Expressions for each velocity component can be saved (e.g., CCUVelocity).
 * Magnitudes of vector variables don't seem to visualize correctly (CCVelocity). 
 * Variables have a different naming convention indicating the material number. For example, UDA used a "/0" appended to the variable name while PIDx uses "_m0". 
