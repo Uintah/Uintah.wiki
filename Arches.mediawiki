@@ -32,9 +32,15 @@ Visit [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the check
     --no-create --no-recursion
 
 === Visualization === 
-'''VisIt''' installation is located here: 
+The PIDx and UDA enabled '''VisIt''' installation is located here: 
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
+
+Alternatively, one can use this UDA-only enabled version:
+
+    /uufs/chpc.utah.edu/sys/installdir/VisIt/install/bin/visit
+
+Note that Allen Sanderson has built a CHPC module so "module load visit" could be added to the .custom.sh script. This module load command '''may''' conflict with other modules. For example, you may compile Uintah with one version of MPI however this module may '''unload''' that version of MPI causing trouble with your sus runs. 
 
 Get VisIt [https://wci.llnl.gov/simulation/computer-codes/visit/downloads from here].
 
