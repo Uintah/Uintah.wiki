@@ -15,6 +15,7 @@ Some Arches features are expounded in the Documentation section.
 [[<img src="http://www.sciweavers.org/tex2img.php?eq=E%3Dmc%5E2&bc=White&fc=Black&im=jpg&fs=12&ff=arev&edit=0" align="center" border="0" alt="E=mc^2" width="69" height="18" />]]
 
 == Functioning on the Ash Cluster ==
+=== Configure Uintah ===
 Visit [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the checkout address of the latest source version.
 
 '''Uintah+Arches''' can be configured on ash with the following configure line:
@@ -30,11 +31,48 @@ Visit [https://github.com/Uintah/Uintah the Uintah GitHub page] to get the check
     CC=mpiicc CXX=mpiicpc F77=mpiifort \
     --no-create --no-recursion
 
+=== Visualization === 
 '''VisIt''' installation is located here: 
 
     /uufs/ash.peaks/sys/pkg/uintah/thirdparty-install/visit/install/
 
 Get VisIt [https://wci.llnl.gov/simulation/computer-codes/visit/downloads from here].
+
+Uintah can write data in either the standard UDA format or with a version compatible with PIDx. For the standard UDA, no special spec is required in your input file. For PIDx, you must add additional information to the <DataArchiver> section. Here is an example with PIDx: 
+
+  <DataArchiver type="PIDX">
+    <PIDX>
+      <checkpoint>
+        <compressionType>None</compressionType>
+        <rawIo>
+          <restructureBoxSize>[32, 32, 32]</restructureBoxSize>
+        </rawIo>
+      </checkpoint>
+      <visIO>
+        <compressionType>None</compressionType>
+        <rawIo>
+          <restructureBoxSize>[32, 32, 32]</restructureBoxSize>
+        </rawIo>
+      </visIO>
+      <debugOutput>false</debugOutput>
+    </PIDX>
+
+If PIDx is used, then the output must be post-processed with the make_to generate a readable database for VisIt. For example: 
+
+    [path to Uintah]/Uintah/src/scripts/makeMasterUda_index.csh [list of udas]
+
+The output of the script produces gidx files for CC, SFCX, SFCY, and SFCZ variables. Each file is it's own database.  
+
+Please note that "--enable-pidx" must be included in your configure line (as it is in the example above). Enabling PIDx does not preclude one from using the standard UDA format. 
+
+PIDx quirks: 
+* It appears that there is some minimum case size for PIDx to work.
+* The *.gidx files need to be created in the same directory as the UDA(s).
+* There is a separate database for CC, SFCX, SFCY, and SFCZ variables. It appears that you cannot create expressions mixing the various variables
+* The input file needs to be in the same directory level with the *.gidx files. 
+* When needing to create expressions with velocities and CC variables, use the individual CCVelocities. Expressions for each velocity component can be saved (e.g., CCUVelocity).
+* Magnitudes of vector variables don't seem to visualize correctly (CCVelocity). 
+* Variables have a different naming convention indicating the material number. For example, UDA used a "/0" appended to the variable name while PIDx uses "_m0". 
 
 == Feature Documentation ==
 * Using a [https://github.com/Uintah/Uintah/wiki/Handoff-Files-for-Boundary-Conditions Handoff Files for Boundary Conditions] page for boundary conditions 
