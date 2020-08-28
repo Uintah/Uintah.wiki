@@ -12,7 +12,7 @@ A Uintah InteriorFace is specified in the <Grid><BoundaryCondition> section of t
 
 Discrete fluxes, F(i,j), are specified in the handoff file where 
 
-[[img]http://www.sciweavers.org/tex2img.php?eq=F%28i%2Cj%29%20%3D%20%5Crho%28i%2Cj%29%20u%28i%2Cj%29%20%5Cphi%28i%2Cj%29&bc=White&fc=Black&im=jpg&fs=12&ff=arev&edit=0[/img]]
+<img src="http://www.sciweavers.org/tex2img.php?eq=F%28i%2Cj%29%20%3D%20%5Crho%28i%2Cj%29%20u%28i%2Cj%29%20%5Cphi%28i%2Cj%29&bc=White&fc=Black&im=jpg&fs=12&ff=arev&edit=0" align="center" border="0" alt="F(i,j) = \rho(i,j) u(i,j) \phi(i,j)" width="197" height="19" />
 
 and (i,j) specifies the discrete location. These fluxes have SI units where mass = kg, length = meters, time = seconds, energy = kJ. 
 
