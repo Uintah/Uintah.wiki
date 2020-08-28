@@ -94,10 +94,11 @@ Run an example case (8-cores), extract the data with VisIt, coarsen the data to 
 From the Uintah/src/StandAlone directory: 
 
 # Execute sus using inputs/ARCHES/handoff/genHandoffExample/methaneFire_fine.ups
-# Visualize with VisIt and select an x-cutting plane at coord (0.15,0,0) at the last output timestep and add a threshold to narrow in on the input with y =[.75, 2.25] and z=[.75, 2.25] 
+# Visualize with VisIt and select an x-cutting plane at coord (0.15,0,0) at the last output timestep and add a threshold to narrow in on the input with y =[.75-2.25] and z=[.75-2.25] 
 # Using the filename “fine”, export [u,v,w]VelocitySPBC, mixture_fraction, mixture_fraction_2, enthalpy and heat_loss in Xmdv format, which should produce three files ( 4 x fine.00*.okc and 1 x fine.visit files). Make sure to export the coordinates with the data when prompted. 
 # Run the inputs/ARCHES/handoff/scripts/okcProc.py python script, passing the fine.visit file as the argument. This produces seven *.dat files corresponding to the five variables of interest. These files are the combined information across all patches. 
 # Note that PDF files are created to aid in seeing the extracted variables are the extracted surface with all the combined information 
+# Copy the table locally and gunzip it. (table found in inputs/ARCHES/ClassicTable/methane/CH4_gogolek.mix.gz)
 # Now run python inputs/ARCHES/handoff/genHandoffExample/make_handoff.py which will read in the combined fine grid simulation information and make coarse_grid handoff files (refinement ration = 2). The make_handoff.py script is specific to this example. Currently, one would need to make her/his own script and deploy her/his desired strategy for conservation at the fine/coarse interface. 
 # When running the make_handoff.py script, contour plots are shown for each variable with the coarse data plotted as a contour and the fine data as a filled contour. This provides a sense of the how the interpolator is working.
 # Finally, run sus on inputs/ARCHES/handoff/genHandoffExample/methaneFire_coarse.ups and visualize the output
