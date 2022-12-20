@@ -11,8 +11,4 @@ To sign up please visit:
 
 [https://gforge.sci.utah.edu/mailman/listinfo/uintah-users uintah-users]
 
-[https://gforge.sci.utah.edu/mailman/listinfo/uintah-developer uintah-developer]
-
-[https://gforge.sci.utah.edu/mailman/listinfo/uintah-commits uintah-commits]
-
 [https://gforge.sci.utah.edu/gf/project/uintah/mailman/ Archives] for the list are available.
