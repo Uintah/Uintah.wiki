@@ -10,4 +10,4 @@ Enjoy! <br>
 *[[Arches|Arches]]
 
 
-We encourage you to sign up for our [[MailingLists| Uintah Mailing Lists]] and send a brief message to the '''uintah-users@lists.utah.edu''' letting us know how you are using Uintah.  In addition, we encourage you to ask questions on either mailing list, '''uintah-users and uintah-developers@lists.utah.edu''', if you have any problems or questions using Uintah.
+We encourage you to sign up for our [[MailingLists| Uintah Mailing Lists]] and send a brief message to the '''uintah-users@lists.utah.edu''' letting us know how you are using Uintah.  In addition, we encourage you to ask questions on either mailing list, '''uintah-users or uintah-developers''', if you have any problems or questions using Uintah.
